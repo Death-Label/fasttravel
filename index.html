@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <meta name="theme-color" content="#030710"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="FastTravel"/>
+  <meta name="description" content="Pule o loading, vá direto para o jogo."/>
+  <title>FastTravel</title>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png"/>
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png"/>
+  <link rel="shortcut icon" type="image/png" href="icons/icon-192.png"/>
+  <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png"/>
+  <link rel="apple-touch-icon" sizes="512x512" href="icons/icon-512.png"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --cyan: #00e8ff;
+      --purple: #aa55ff;
+      --bg: #030710;
+      --panel-bg: rgba(3,9,20,0.9);
+      --border: rgba(0,160,255,0.12);
+      --text: #bbd8f8;
+      --dim: #1e4a68;
+      --dimmer: #0d2030;
+      --font-orb: 'Orbitron', sans-serif;
+      --font-raj: 'Rajdhani', sans-serif;
+      --font-mono: 'Share Tech Mono', monospace;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bot: env(safe-area-inset-bottom, 0px);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: clamp(14px, 2.2vw, 17px); }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: var(--font-raj); min-height: 100vh;
+      overflow-x: hidden; cursor: none;
+    }
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: #040810; }
+    ::-webkit-scrollbar-thumb { background: rgba(0,180,255,0.18); border-radius: 2px; }
+
+    /* ── CURSOR ── */
+    #c-outer {
+      position: fixed; pointer-events: none; z-index: 9999;
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 1px solid rgba(0,232,255,0.65);
+      box-shadow: 0 0 10px rgba(0,232,255,0.35);
+      transform: translate(-50%,-50%);
+      transition: width .15s, height .15s;
+      will-change: left, top;
+    }
+    #c-inner {
+      position: fixed; pointer-events: none; z-index: 10000;
+      width: 5px; height: 5px; border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan), 0 0 22px rgba(0,232,255,0.5);
+      transform: translate(-50%,-50%);
+      will-change: left, top;
+    }
+    @media (hover: none) { #c-outer, #c-inner { display: none; } body { cursor: auto; } }
+
+    /* ── BG ── */
+    #bg-grid {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background-image:
+        linear-gradient(rgba(0,130,255,.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,130,255,.04) 1px, transparent 1px);
+      background-size: clamp(32px,6vw,52px) clamp(32px,6vw,52px);
+    }
+    #bg-glow {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background:
+        radial-gradient(ellipse 70% 50% at 50% 0%, rgba(0,70,180,.15) 0%, transparent 65%),
+        radial-gradient(ellipse 40% 30% at 80% 85%, rgba(80,0,180,.08) 0%, transparent 55%);
+    }
+    #rings-root {
+      position: fixed; left: 50%; top: 40%;
+      width: 0; height: 0; z-index: 0; pointer-events: none;
+    }
+    .ring-wave {
+      position: absolute; border-radius: 50%;
+      border: 1px solid rgba(0,200,255,.09);
+      transform: translate(-50%,-50%);
+      animation: ring-out 10s ease-out infinite;
+    }
+    @keyframes ring-out {
+      0%   { width: 60px; height: 36px; opacity: .5; }
+      100% { width: 2600px; height: 1560px; opacity: 0; }
+    }
+    #ptcl-wrap { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+    .ptcl {
+      position: absolute; border-radius: 50%;
+      animation: ptcl-rise linear infinite;
+    }
+    @keyframes ptcl-rise {
+      0%   { transform: translateY(108vh) translateX(0px); opacity: 0; }
+      8%   { opacity: 1; }
+      92%  { opacity: 1; }
+      100% { transform: translateY(-10vh) translateX(var(--drift)); opacity: 0; }
+    }
+    .scanlines {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none;
+      background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,.045) 3px, rgba(0,0,0,.045) 4px);
+    }
+
+    /* ── LAYOUT ── */
+    #app {
+      position: relative; z-index: 2;
+      max-width: min(860px, 100%);
+      margin: 0 auto;
+      padding: clamp(24px,5vh,52px) clamp(14px,4vw,24px) clamp(40px,8vh,70px);
+      padding-top: calc(clamp(24px,5vh,52px) + var(--safe-top));
+      padding-bottom: calc(clamp(40px,8vh,70px) + var(--safe-bot));
+    }
+
+    /* ── HEADER ── */
+    .header { text-align: center; margin-bottom: clamp(28px,5vh,52px); }
+    .logo-row {
+      display: inline-flex; align-items: center; justify-content: center;
+      animation: warp-in 1.1s cubic-bezier(.16,1,.3,1) both;
+    }
+    @keyframes warp-in {
+      0%   { filter: blur(26px) hue-rotate(220deg); transform: scale(1.5) skewX(-18deg); opacity: 0; }
+      55%  { filter: blur(4px)  hue-rotate(40deg);  transform: scale(.97) skewX(-2deg);  opacity: .8; }
+      100% { filter: blur(0)    hue-rotate(0deg);   transform: scale(1)   skewX(0deg);   opacity: 1; }
+    }
+    .word-fast {
+      font-family: var(--font-orb); font-weight: 900;
+      font-size: clamp(1.9rem,7vw,4rem); letter-spacing: .05em;
+      color: var(--cyan);
+      text-shadow: 0 0 22px rgba(0,232,255,.5), 0 0 55px rgba(0,232,255,.15);
+    }
+    .logo-portal {
+      display: flex; align-items: center; justify-content: center;
+      width: clamp(28px,6vw,52px); height: clamp(28px,6vw,52px);
+      position: relative; flex-shrink: 0; margin: 0 3px;
+    }
+    .pr { position: absolute; border-radius: 50%; border: 2px solid transparent; }
+    .pr1 { inset: 0;   border-top-color: var(--cyan);   border-right-color: rgba(0,232,255,.3); animation: ps 1.4s linear infinite; }
+    .pr2 { inset: 5px; border-bottom-color: var(--purple); border-left-color: rgba(153,85,255,.35); animation: ps 2.1s linear infinite reverse; }
+    .pr3 { inset: 10px; border: 1px solid transparent; border-top-color: rgba(0,232,255,.35); animation: ps 3s linear infinite; }
+    .pdot {
+      width: 5px; height: 5px; border-radius: 50%; position: relative; z-index: 2;
+      background: var(--cyan); box-shadow: 0 0 8px var(--cyan), 0 0 18px rgba(0,232,255,.7);
+      animation: pdot-p 1.4s ease-in-out infinite;
+    }
+    @keyframes ps    { to { transform: rotate(360deg); } }
+    @keyframes pdot-p {
+      0%,100% { transform: scale(1);   box-shadow: 0 0 8px var(--cyan), 0 0 18px rgba(0,232,255,.7); }
+      50%     { transform: scale(1.55); box-shadow: 0 0 14px var(--cyan), 0 0 32px rgba(0,232,255,.9); }
+    }
+    .word-travel {
+      font-family: var(--font-orb); font-weight: 900;
+      font-size: clamp(1.9rem,7vw,4rem); letter-spacing: .05em;
+      background: linear-gradient(135deg, var(--purple) 0%, var(--cyan) 45%, var(--purple) 100%);
+      background-size: 220% 100%;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      animation: travel-sweep 3.5s ease-in-out infinite;
+    }
+    @keyframes travel-sweep {
+      0%,100% { background-position: 0% 50%; }
+      50%      { background-position: 100% 50%; }
+    }
+    .slogan {
+      font-family: var(--font-mono); color: #1c4a68; letter-spacing: .06em;
+      font-size: clamp(.7rem,2.2vw,.95rem); margin-top: clamp(10px,2vw,16px); min-height: 1.4em;
+    }
+    .cursor-blink {
+      display: inline-block; width: 2px; height: .88em;
+      background: #00c8f0; margin-left: 2px; vertical-align: middle;
+      animation: cblink 1s step-end infinite;
+    }
+    @keyframes cblink { 0%,100%{opacity:1;} 50%{opacity:0;} }
+    .sub-slogan {
+      font-family: var(--font-raj); color: #0d2840; letter-spacing: .18em;
+      text-transform: uppercase; font-size: clamp(.65rem,1.8vw,.85rem); margin-top: 6px; min-height: 1.2em;
+    }
+
+    /* ── PANEL ── */
+    .panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: clamp(18px,4vw,32px);
+      margin-bottom: 18px; position: relative;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    .panel::before {
+      content:''; position: absolute; top: 0; left: 12%; right: 12%; height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(0,220,255,.5), transparent);
+    }
+    .panel-label {
+      font-family: var(--font-orb); font-size: clamp(.5rem,1.5vw,.62rem);
+      letter-spacing: .36em; color: var(--cyan); text-transform: uppercase;
+      margin-bottom: clamp(12px,3vw,20px); display: flex; align-items: center; gap: 10px;
+    }
+    .panel-label::after { content:''; flex:1; height:1px; background: linear-gradient(90deg, rgba(0,200,240,.2), transparent); }
+    .panel-desc { color: var(--dim); font-size: clamp(.85rem,2.2vw,.97rem); letter-spacing: .04em; line-height: 1.7; margin-bottom: clamp(14px,3vw,20px); }
+
+    /* ── API KEY BOX ── */
+    #api-box {
+      background: rgba(0,232,255,.04);
+      border: 1px solid rgba(0,232,255,.18);
+      border-radius: 3px; padding: clamp(14px,3vw,24px); margin-bottom: 18px;
+      animation: slide-in .4s ease both;
+    }
+    @keyframes slide-in {
+      from { opacity: 0; transform: translateY(-12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    #api-box.hidden { display: none; }
+    .api-label {
+      font-family: var(--font-orb); font-size: clamp(.5rem,1.5vw,.6rem);
+      letter-spacing: .3em; color: var(--cyan); text-transform: uppercase; margin-bottom: 10px;
+    }
+    .api-desc { color: #124060; font-size: clamp(.75rem,2vw,.86rem); line-height: 1.65; margin-bottom: 14px; }
+    .api-desc a { color: #006e8c; text-decoration: none; }
+
+    /* ── INPUTS ── */
+    .input-row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .field {
+      flex: 1; min-width: 0;
+      background: rgba(0,10,28,.75); border: 1px solid rgba(0,155,255,.15); border-radius: 2px;
+      padding: clamp(10px,2vw,13px) clamp(12px,2.5vw,16px);
+      color: #b8d8f8; font-family: var(--font-raj);
+      font-size: clamp(.85rem,2.2vw,1rem); letter-spacing: .04em; outline: none;
+      transition: border-color .2s, box-shadow .2s; cursor: none;
+    }
+    .field:focus { border-color: var(--cyan); box-shadow: 0 0 18px rgba(0,200,240,.1); }
+    .field::placeholder { color: #0c1e30; }
+    textarea.field { resize: vertical; min-height: clamp(64px,12vw,80px); margin-bottom: 14px; cursor: auto; }
+    .field[type="password"] { font-family: var(--font-mono); letter-spacing: .15em; }
+
+    .btn {
+      background: transparent; border: 1px solid var(--cyan); color: var(--cyan);
+      padding: clamp(10px,2vw,13px) clamp(14px,3vw,22px);
+      font-family: var(--font-orb); font-size: clamp(.5rem,1.4vw,.62rem); font-weight: 700;
+      letter-spacing: .14em; text-transform: uppercase; cursor: none; border-radius: 2px;
+      transition: all .2s; white-space: nowrap;
+    }
+    .btn:hover { background: rgba(0,200,240,.1); box-shadow: 0 0 24px rgba(0,200,240,.25); }
+    .btn:active { transform: scale(.97); }
+    .btn-prime {
+      background: linear-gradient(135deg, rgba(0,200,240,.14), rgba(100,0,240,.12));
+    }
+    .btn-prime:hover {
+      background: linear-gradient(135deg, rgba(0,200,240,.24), rgba(100,0,240,.22));
+      box-shadow: 0 0 34px rgba(0,200,240,.3);
+    }
+    .btn-ghost {
+      border-color: rgba(0,200,240,.16); color: #144460;
+      font-size: clamp(.48rem,1.3vw,.6rem); padding: clamp(9px,2vw,11px) clamp(12px,2.5vw,18px);
+    }
+    .btn-ghost:hover { color: var(--cyan); border-color: rgba(0,200,240,.36); }
+    .btn-full { width: 100%; text-align: center; }
+
+    .err  { color: #ff5555; font-size: clamp(.75rem,2vw,.88rem); margin-top: 8px; letter-spacing: .03em; }
+    .warn { color: #dd8040; font-size: clamp(.75rem,2vw,.86rem); margin-bottom: 12px; }
+    .hint { color: #0e2234; font-size: clamp(.72rem,1.9vw,.84rem); margin-top: 10px; line-height: 1.6; }
+    .hint a { color: #005e78; text-decoration: none; }
+    .hint strong { color: #006e8c; }
+    .divider { text-align: center; color: #08161e; font-size: .78rem; letter-spacing: .2em; text-transform: uppercase; margin: 14px 0; }
+
+    /* ── CHIPS ── */
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; max-height: 148px; overflow-y: auto; }
+    .chip {
+      background: rgba(0,55,95,.2); border: 1px solid rgba(0,155,255,.14);
+      border-radius: 2px; padding: 4px 10px; font-size: clamp(.72rem,1.8vw,.84rem);
+      color: #2e6888; display: flex; align-items: center; gap: 6px; cursor: none;
+      transition: all .15s;
+    }
+    .chip:hover { border-color: rgba(255,65,65,.28); background: rgba(255,40,40,.07); color: #ff7070; }
+    .chip-h { color: var(--cyan); font-weight: 600; font-size: .78rem; }
+
+    /* ── LOADER ── */
+    .loader { text-align: center; padding: clamp(30px,6vh,48px) 20px; }
+    .spin-ring {
+      width: clamp(48px,10vw,68px); height: clamp(48px,10vw,68px); margin: 0 auto 22px;
+      border: 2px solid rgba(0,180,255,.06);
+      border-top-color: var(--cyan); border-right-color: rgba(0,200,255,.25);
+      border-radius: 50%; animation: spin .85s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loader-txt {
+      font-family: var(--font-orb); font-size: clamp(.52rem,1.6vw,.66rem);
+      letter-spacing: .28em; color: var(--cyan); text-transform: uppercase;
+    }
+
+    /* ── GENERATING ── */
+    .gen { text-align: center; padding: clamp(40px,8vh,60px) 20px; }
+    .gen-icon {
+      font-size: clamp(2rem,6vw,3rem); margin-bottom: 20px; display: inline-block;
+      animation: gen-warp 2s ease-in-out infinite;
+    }
+    @keyframes gen-warp {
+      0%,100% { opacity: 1; transform: scale(1) rotate(0); filter: hue-rotate(0deg); }
+      50%     { opacity: .45; transform: scale(.88) rotate(180deg); filter: hue-rotate(120deg); }
+    }
+    .gen-title {
+      font-family: var(--font-orb); font-size: clamp(.6rem,1.8vw,.74rem);
+      letter-spacing: .28em; color: var(--cyan); text-transform: uppercase; margin-bottom: 7px;
+    }
+    .gen-sub { color: #102030; font-size: clamp(.8rem,2vw,.9rem); letter-spacing: .08em; }
+
+    /* ── PLAYER TAG ── */
+    .player-tag {
+      font-family: var(--font-orb); font-size: clamp(.52rem,1.4vw,.66rem);
+      letter-spacing: .2em; color: var(--cyan); margin-bottom: 12px;
+    }
+
+    /* ── RESULTS ── */
+    .res-header { text-align: center; margin-bottom: clamp(20px,4vh,32px); }
+    .res-title {
+      font-family: var(--font-orb); font-size: clamp(.85rem,3vw,1.1rem); font-weight: 700;
+      letter-spacing: .1em; color: #00e8ff; text-transform: uppercase; margin-bottom: 5px;
+      text-shadow: 0 0 22px rgba(0,232,255,.4);
+    }
+    .res-sub { color: #163450; font-size: clamp(.75rem,2vw,.88rem); letter-spacing: .1em; }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(258px,100%), 1fr));
+      gap: clamp(12px,3vw,18px);
+    }
+
+    .card {
+      background: rgba(3,8,18,.93); border: 1px solid rgba(0,155,255,.1);
+      border-radius: 3px; overflow: hidden;
+      transition: transform .3s, border-color .3s;
+      animation: card-arrive .55s ease both; position: relative;
+    }
+    .card::after {
+      content:''; position: absolute; inset: 0; border-radius: 3px; pointer-events: none;
+      animation: card-pulse 3.5s ease-in-out infinite;
+    }
+    @keyframes card-pulse {
+      0%,100% { box-shadow: inset 0 0 0 rgba(0,200,255,0); }
+      50%     { box-shadow: inset 0 0 20px rgba(0,200,255,.055), 0 0 16px rgba(0,200,255,.08); }
+    }
+    .card:hover { transform: translateY(-5px); border-color: rgba(0,220,255,.3); }
+    .card:hover::after { animation: none; box-shadow: 0 0 30px rgba(0,200,255,.18), 0 14px 38px rgba(0,0,0,.7); }
+    .card:nth-child(1){animation-delay:.04s}.card:nth-child(2){animation-delay:.09s}
+    .card:nth-child(3){animation-delay:.14s}.card:nth-child(4){animation-delay:.19s}
+    .card:nth-child(5){animation-delay:.24s}.card:nth-child(6){animation-delay:.29s}
+    @keyframes card-arrive {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .card-img {
+      width: 100%; height: clamp(100px,18vw,130px);
+      object-fit: cover; display: block; background: #050d1c;
+    }
+    .card-ph {
+      width: 100%; height: clamp(100px,18vw,130px);
+      background: linear-gradient(135deg, #040b1c, #091830);
+      display: flex; align-items: center; justify-content: center;
+      font-size: clamp(1.8rem,4vw,2.5rem);
+      border-bottom: 1px solid rgba(0,155,255,.07);
+    }
+    .card-body { padding: clamp(10px,2.5vw,15px) clamp(11px,2.8vw,15px); }
+    .card-genre {
+      font-family: var(--font-orb); font-size: clamp(.46rem,1.2vw,.55rem);
+      letter-spacing: .3em; color: var(--cyan); text-transform: uppercase; margin-bottom: 4px;
+    }
+    .card-name {
+      font-family: var(--font-orb); font-size: clamp(.7rem,1.8vw,.82rem); font-weight: 700;
+      color: #ddf0ff; margin-bottom: 3px; line-height: 1.35; letter-spacing: .04em;
+    }
+    .card-tl { color: #1a4260; font-size: clamp(.7rem,1.8vw,.8rem); margin-bottom: 8px; font-style: italic; }
+    .card-why {
+      color: #2e5e7a; font-size: clamp(.72rem,1.9vw,.84rem); line-height: 1.55; letter-spacing: .02em;
+      margin-bottom: 10px; border-left: 2px solid rgba(0,200,240,.18); padding-left: 8px;
+    }
+    .card-footer { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 5px; }
+    .card-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+    .tag {
+      background: rgba(0,65,110,.18); border: 1px solid rgba(0,155,255,.1);
+      border-radius: 1px; padding: 2px 6px; font-size: clamp(.56rem,1.3vw,.65rem);
+      color: #16516e; letter-spacing: .1em; text-transform: uppercase;
+    }
+    .review {
+      font-family: var(--font-orb); font-size: clamp(.46rem,1.1vw,.52rem); letter-spacing: .1em;
+      padding: 2px 7px; border-radius: 1px; text-transform: uppercase; white-space: nowrap;
+    }
+    .r-ow { background: rgba(0,220,110,.1);  border: 1px solid rgba(0,220,110,.22);  color: #00c870; }
+    .r-vp { background: rgba(0,190,255,.1);  border: 1px solid rgba(0,190,255,.22);  color: #00a8d8; }
+    .r-mp { background: rgba(160,200,80,.1); border: 1px solid rgba(160,200,80,.22); color: #90b840; }
+    .r-p  { background: rgba(200,180,60,.1); border: 1px solid rgba(200,180,60,.22); color: #b8a030; }
+
+    .btn-restart { display: block; margin: clamp(22px,4vh,36px) auto 0; }
+
+    /* ── INSTALL BANNER ── */
+    #install-banner {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 8888;
+      padding: clamp(12px,3vw,18px) clamp(16px,4vw,24px);
+      padding-bottom: calc(clamp(12px,3vw,18px) + var(--safe-bot));
+      background: rgba(3,9,22,.96); border-top: 1px solid rgba(0,200,240,.18);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      animation: slide-up .4s ease both;
+    }
+    @keyframes slide-up {
+      from { transform: translateY(100%); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+    #install-banner.hidden { display: none; }
+    .install-txt {
+      font-family: var(--font-raj); font-size: clamp(.8rem,2.2vw,.95rem);
+      color: #2e6888; letter-spacing: .04em; line-height: 1.4;
+    }
+    .install-txt strong { color: var(--cyan); font-weight: 600; }
+    .install-btns { display: flex; gap: 8px; flex-shrink: 0; }
+    .btn-install { padding: clamp(9px,2vw,11px) clamp(14px,3vw,20px); font-size: clamp(.5rem,1.3vw,.6rem); }
+    .btn-dismiss { border-color: rgba(0,200,240,.15); color: #0d2030; font-size: clamp(.48rem,1.2vw,.58rem); padding: 9px 14px; }
+    .btn-dismiss:hover { color: #2e6888; }
+  </style>
+</head>
+<body>
+
+<!-- Dual cursor -->
+<div id="c-outer"></div>
+<div id="c-inner"></div>
+
+<!-- Background layers -->
+<div id="bg-grid"></div>
+<div id="bg-glow"></div>
+<div id="rings-root"></div>
+<div id="ptcl-wrap"></div>
+<div class="scanlines"></div>
+
+<!-- Main app -->
+<div id="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="logo-row">
+      <span class="word-fast">FAST</span>
+      <div class="logo-portal">
+        <div class="pr pr1"></div>
+        <div class="pr pr2"></div>
+        <div class="pr pr3"></div>
+        <div class="pdot"></div>
+      </div>
+      <span class="word-travel">TRAVEL</span>
+    </div>
+    <div class="slogan" id="sl1"></div>
+    <div class="sub-slogan" id="sl2"></div>
+  </div>
+
+  <!-- API KEY BOX -->
+  <div id="api-box">
+    <div class="api-label">🔑 Chave API do Claude</div>
+    <p class="api-desc">
+      Para gerar recomendações personalizadas, insira sua chave da API Anthropic.<br>
+      Obtenha em <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> — ela não é salva em nenhum lugar.
+    </p>
+    <div class="input-row">
+      <input id="api-key-input" class="field" type="password" placeholder="sk-ant-api03-..."/>
+      <button class="btn btn-prime" onclick="saveApiKey()">Confirmar</button>
+    </div>
+    <div id="api-err" class="err" style="display:none"></div>
+  </div>
+
+  <!-- STEP: INPUT -->
+  <div id="step-input" class="panel">
+    <div class="panel-label">Perfil Steam</div>
+    <p class="panel-desc">
+      Conecte sua conta Steam. A IA analisa sua biblioteca e te teletransporta direto para os jogos que você vai amar — sem perder tempo com títulos mediocres.
+    </p>
+    <div class="input-row">
+      <input id="steam-input" class="field" type="text" placeholder="SteamID64 (17 dígitos) ou URL do perfil público..."/>
+      <button class="btn btn-prime" onclick="fetchSteam()">Fast Travel →</button>
+    </div>
+    <div id="steam-err" class="err" style="display:none"></div>
+    <div class="hint">Perfil precisa estar <strong>público</strong>. Encontre seu ID em <a href="https://steamid.io" target="_blank">steamid.io</a></div>
+    <div class="divider">— ou —</div>
+    <button class="btn btn-ghost" onclick="showStep('manual')">Inserir jogos manualmente</button>
+  </div>
+
+  <!-- STEP: LOADING -->
+  <div id="step-loading" class="panel" style="display:none">
+    <div class="loader">
+      <div class="spin-ring"></div>
+      <div class="loader-txt" id="load-txt">Iniciando Fast Travel...</div>
+    </div>
+  </div>
+
+  <!-- STEP: MANUAL -->
+  <div id="step-manual" class="panel" style="display:none">
+    <div class="panel-label">Entrada Manual</div>
+    <div id="manual-warn" class="warn" style="display:none"></div>
+    <p class="panel-desc">Digite seus jogos favoritos e pressione Enter. Quanto mais, melhores as recomendações.</p>
+    <div class="input-row">
+      <input id="manual-input" class="field" type="text" placeholder="Nome do jogo..."/>
+      <button class="btn" onclick="addGame()">+ Add</button>
+    </div>
+    <div id="chips-wrap" class="chips"></div>
+    <div id="manual-hint" style="margin-top:16px"></div>
+  </div>
+
+  <!-- STEP: DESIRE -->
+  <div id="step-desire" class="panel" style="display:none">
+    <div class="panel-label">Configurar Destino</div>
+    <div id="player-tag" class="player-tag" style="display:none"></div>
+    <div id="detected-games" style="display:none">
+      <p style="color:#122840;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;margin-bottom:10px">Biblioteca detectada</p>
+      <div id="chips-detected" class="chips" style="margin-bottom:18px"></div>
+    </div>
+    <p style="color:var(--dim);font-size:clamp(.84rem,2.2vw,.96rem);line-height:1.7;margin-bottom:12px">(Opcional) Para onde você quer ir?</p>
+    <textarea id="desire-input" class="field" placeholder='Ex: "quero jogar com amigos", "RPG pesado solo", "algo rápido e competitivo"...'></textarea>
+    <button class="btn btn-prime btn-full" onclick="generate()">⚡ Iniciar Fast Travel</button>
+  </div>
+
+  <!-- STEP: GENERATING -->
+  <div id="step-generating" class="panel" style="display:none">
+    <div class="gen">
+      <div class="gen-icon">◈</div>
+      <div class="gen-title">Abrindo Portal</div>
+      <div class="gen-sub">Calculando seu destino ideal...</div>
+    </div>
+  </div>
+
+  <!-- STEP: RESULTS -->
+  <div id="step-results" style="display:none">
+    <div class="res-header">
+      <div class="res-title" id="res-title">Seus Destinos</div>
+      <div class="res-sub" id="res-sub"></div>
+    </div>
+    <div class="cards" id="cards-grid"></div>
+    <button class="btn btn-prime btn-restart" onclick="resetApp()">↩ Novo Fast Travel</button>
+  </div>
+
+</div><!-- /app -->
+
+<!-- INSTALL BANNER -->
+<div id="install-banner" class="hidden">
+  <div class="install-txt">
+    <strong>Instalar FastTravel</strong><br>
+    Jogue sem barra do browser — como um app nativo.
+  </div>
+  <div class="install-btns">
+    <button class="btn btn-prime btn-install" onclick="installApp()">Instalar</button>
+    <button class="btn btn-ghost btn-dismiss" onclick="dismissInstall()">Agora não</button>
+  </div>
+</div>
+
+<script>
+const PROXY = "https://api.allorigins.win/get?url=";
+let API_KEY = "";
+let topGames = [], manualGames = [], playerName = "";
+let deferredInstall = null;
+
+/* ── API KEY ── */
+function saveApiKey() {
+  const v = document.getElementById("api-key-input").value.trim();
+  if (!v.startsWith("sk-")) {
+    showErr("api-err", "Chave inválida — deve começar com sk-ant-api...");
+    return;
+  }
+  API_KEY = v;
+  const box = document.getElementById("api-box");
+  box.style.transition = "opacity .4s, transform .4s";
+  box.style.opacity = "0"; box.style.transform = "translateY(-10px)";
+  setTimeout(() => box.classList.add("hidden"), 420);
+}
+
+/* ── CURSOR ── */
+(function() {
+  const outer = document.getElementById("c-outer");
+  const inner = document.getElementById("c-inner");
+  if (window.matchMedia("(hover:none)").matches) return;
+  let ox = -200, oy = -200, tx = -200, ty = -200;
+  window.addEventListener("mousemove", e => { tx = e.clientX; ty = e.clientY; inner.style.cssText += `left:${tx}px;top:${ty}px`; });
+  (function lag() {
+    ox += (tx-ox)*.18; oy += (ty-oy)*.18;
+    outer.style.cssText += `left:${ox}px;top:${oy}px`;
+    requestAnimationFrame(lag);
+  })();
+})();
+
+/* ── PARTICLES ── */
+(function() {
+  const wrap = document.getElementById("ptcl-wrap");
+  for (let i = 0; i < 38; i++) {
+    const d = document.createElement("div");
+    const purple = Math.random() > .65;
+    const size = Math.random() * 2.6 + .6;
+    const drift = (Math.random()-.5)*62;
+    const op = Math.random()*.35+.07;
+    d.className = "ptcl";
+    d.style.cssText = `
+      left:${Math.random()*100}%;
+      width:${size}px; height:${size}px;
+      --drift:${drift}px;
+      background:rgba(${purple?"150,70,255":"0,200,255"},${op});
+      box-shadow:0 0 ${size*3}px rgba(${purple?"150,70,255":"0,200,255"},${op*.55});
+      animation-duration:${Math.random()*22+12}s;
+      animation-delay:${-(Math.random()*22)}s;
+    `;
+    wrap.appendChild(d);
+  }
+})();
+
+/* ── RINGS ── */
+(function() {
+  const root = document.getElementById("rings-root");
+  [0, 2.5, 5, 7.5].forEach(d => {
+    const r = document.createElement("div");
+    r.className = "ring-wave";
+    r.style.cssText = `animation-delay:${d}s`;
+    root.appendChild(r);
+  });
+})();
+
+/* ── TYPEWRITER ── */
+function typewriter(elId, text, speed, onDone) {
+  const el = document.getElementById(elId);
+  let i = 0;
+  const t = setInterval(() => {
+    i++;
+    el.innerHTML = text.slice(0,i) + (i < text.length ? '<span class="cursor-blink"></span>' : '');
+    if (i >= text.length) { clearInterval(t); if (onDone) setTimeout(onDone, 300); }
+  }, speed);
+}
+typewriter("sl1", "Pule o loading, vá direto para o jogo", 46, () =>
+  typewriter("sl2", "MENOS TEMPO PROCURANDO — MAIS TEMPO JOGANDO", 42));
+
+/* ── STEPS ── */
+const STEPS = ["input","loading","manual","desire","generating","results"];
+function showStep(name) {
+  STEPS.forEach(s => {
+    const el = document.getElementById("step-"+s);
+    if (el) el.style.display = (s === name) ? "" : "none";
+  });
+}
+function showErr(id, msg) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = msg; el.style.display = "block";
+}
+function hideErr(id) {
+  const el = document.getElementById(id); if (el) el.style.display = "none";
+}
+
+/* ── STEAM ── */
+function extractId(v) {
+  const m = v.trim().match(/\/profiles\/(\d{17})/);
+  if (m) return m[1];
+  if (/^\d{17}$/.test(v.trim())) return v.trim();
+  return null;
+}
+function parseGamesXML(xml) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(xml, "text/xml");
+  const result = [];
+  doc.querySelectorAll("game").forEach(g => {
+    const name = g.querySelector("name")?.textContent;
+    const appId = g.querySelector("appID")?.textContent;
+    const hours = parseFloat((g.querySelector("hoursForever")?.textContent||"0").replace(",","."))||0;
+    if (name && appId) result.push({name, appId, hours});
+  });
+  return result.sort((a,b) => b.hours-a.hours);
+}
+
+async function fetchSteam() {
+  const raw = document.getElementById("steam-input").value;
+  const id = extractId(raw);
+  if (!id) { showErr("steam-err","Insira um SteamID64 válido (17 dígitos) ou URL do perfil."); return; }
+  hideErr("steam-err");
+  showStep("loading");
+  document.getElementById("load-txt").textContent = "Abrindo portal Steam...";
+  try {
+    const url = `https://steamcommunity.com/profiles/${id}/games/?tab=all&xml=1`;
+    const res = await fetch(PROXY+encodeURIComponent(url));
+    if (!res.ok) throw new Error();
+    const data = await res.json();
+    if (!data.contents) throw new Error();
+    const games = parseGamesXML(data.contents);
+    if (!games.length) throw new Error();
+    document.getElementById("load-txt").textContent = `Portal aberto — ${games.length} jogos encontrados!`;
+    topGames = games.slice(0,15);
+    try {
+      const pr = await fetch(PROXY+encodeURIComponent(`https://steamcommunity.com/profiles/${id}/?xml=1`));
+      const pd = await pr.json();
+      const nm = pd.contents?.match(/<steamID><!\[CDATA\[([^\]]+)\]\]><\/steamID>/);
+      if (nm) playerName = nm[1];
+    } catch {}
+    setTimeout(() => buildDesireStep(), 1100);
+  } catch {
+    document.getElementById("load-txt").textContent = "Portal bloqueado. Perfil precisa estar público.";
+    setTimeout(() => {
+      document.getElementById("manual-warn").textContent = "⚠ Não foi possível acessar o perfil. Verifique se está público.";
+      document.getElementById("manual-warn").style.display = "block";
+      showStep("manual");
+    }, 1800);
+  }
+}
+
+/* ── MANUAL ── */
+function addGame() {
+  const inp = document.getElementById("manual-input");
+  const t = inp.value.trim();
+  if (!t || manualGames.includes(t)) return;
+  manualGames.push(t);
+  inp.value = "";
+  renderChips();
+}
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("manual-input").addEventListener("keydown", e => { if (e.key==="Enter") addGame(); });
+  document.getElementById("steam-input").addEventListener("keydown", e => { if (e.key==="Enter") fetchSteam(); });
+  document.getElementById("api-key-input").addEventListener("keydown", e => { if (e.key==="Enter") saveApiKey(); });
+});
+function renderChips() {
+  const wrap = document.getElementById("chips-wrap");
+  wrap.innerHTML = manualGames.map((g,i) =>
+    `<div class="chip" onclick="removeGame(${i})">${g} <span style="opacity:.4;font-size:.78rem">✕</span></div>`
+  ).join("");
+  const hint = document.getElementById("manual-hint");
+  const need = 3 - manualGames.length;
+  if (need > 0) {
+    hint.innerHTML = `<div class="hint">Adicione pelo menos ${need} jogo(s) a mais para continuar.</div>`;
+  } else {
+    hint.innerHTML = `<button class="btn btn-prime" onclick="buildDesireStep()">Continuar →</button>`;
+  }
+}
+function removeGame(i) { manualGames.splice(i,1); renderChips(); }
+
+/* ── DESIRE STEP ── */
+function buildDesireStep() {
+  if (playerName) {
+    const pt = document.getElementById("player-tag");
+    pt.textContent = `▸ Jogador: ${playerName}`; pt.style.display="block";
+  }
+  if (topGames.length) {
+    const wrap = document.getElementById("chips-detected");
+    wrap.innerHTML = topGames.slice(0,9).map(g =>
+      `<div class="chip">${g.name}${g.hours>0?` <span class="chip-h">${g.hours}h</span>`:""}</div>`
+    ).join("") + (topGames.length>9?`<div class="chip" style="color:#0c1828">+${topGames.length-9} jogos</div>`:"");
+    document.getElementById("detected-games").style.display="block";
+  }
+  showStep("desire");
+}
+
+/* ── GENERATE ── */
+async function generate() {
+  if (!API_KEY) {
+    document.getElementById("api-box").classList.remove("hidden");
+    document.getElementById("api-box").style.opacity="1";
+    document.getElementById("api-box").style.transform="none";
+    document.getElementById("api-key-input").focus();
+    return;
+  }
+  showStep("generating");
+  const list = topGames.length
+    ? topGames.slice(0,10).map(g=>`${g.name}${g.hours>0?` (${g.hours}h)`:""}`).join(", ")
+    : manualGames.join(", ");
+  const desire = document.getElementById("desire-input").value.trim();
+
+  const prompt = `You are the AI engine for "FastTravel", a premium game recommender.
+
+QUALITY RULE: Only recommend games with these Steam review ratings (highest to lowest priority):
+- Overwhelmingly Positive
+- Very Positive
+- Mostly Positive
+- Positive
+Never recommend games with Mixed, Mostly Negative, or Negative reviews.
+
+User's library: ${list||"not provided"}
+${desire?`User wants: "${desire}"`:""}
+
+Return ONLY a raw JSON array (zero extra text, zero markdown) of exactly 6 objects:
+[{"name":"Exact Title","steamAppId":"appid_string_or_null","genre":"2-3 word genre","tagline":"under 8 words","whyYoullLoveIt":"2 specific sentences referencing their actual games by name","tags":["tag1","tag2","tag3"],"reviewScore":"Overwhelmingly Positive"}]
+
+reviewScore must be exactly one of: "Overwhelmingly Positive", "Very Positive", "Mostly Positive", "Positive".
+Reference their actual games in whyYoullLoveIt — be personal and specific.`;
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type":"application/json", "x-api-key": API_KEY, "anthropic-version":"2023-06-01" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1400,
+        messages: [{ role:"user", content: prompt }]
+      })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    const raw = data.content.map(b=>b.text||"").join("");
+    const recs = JSON.parse(raw.replace(/```json|```/g,"").trim());
+    buildResults(recs);
+  } catch(e) {
+    console.error(e);
+    buildResults([]);
+  }
+}
+
+/* ── RESULTS ── */
+const reviewMap = {
+  "overwhelmingly positive": { cls:"r-ow", label:"★ Overwhelmingly Positive" },
+  "very positive":           { cls:"r-vp", label:"★ Very Positive" },
+  "mostly positive":         { cls:"r-mp", label:"★ Mostly Positive" },
+  "positive":                { cls:"r-p",  label:"★ Positive" },
+};
+function getReview(score="") {
+  const k = score.toLowerCase().trim();
+  return reviewMap[k] || { cls:"r-p", label:"★ Positive" };
+}
+function buildResults(recs) {
+  const title = playerName ? `Destinos para ${playerName}` : "Seus Destinos";
+  document.getElementById("res-title").textContent = title;
+  document.getElementById("res-sub").textContent = recs.length
+    ? `${recs.length} jogos selecionados por IA com base no seu perfil`
+    : "Algo deu errado. Tente novamente.";
+  const grid = document.getElementById("cards-grid");
+  grid.innerHTML = recs.map((g,i) => {
+    const rv = getReview(g.reviewScore);
+    const img = g.steamAppId
+      ? `<img class="card-img" src="https://cdn.cloudflare.steamstatic.com/steam/apps/${g.steamAppId}/header.jpg" alt="${g.name}" onerror="this.parentNode.innerHTML='<div class=\\'card-ph\\'>🎮</div>'+this.parentNode.innerHTML.replace(this.outerHTML,'')">`
+      : `<div class="card-ph">🎮</div>`;
+    return `<div class="card">
+      ${img}
+      <div class="card-body">
+        <div class="card-genre">${g.genre||""}</div>
+        <div class="card-name">${g.name}</div>
+        ${g.tagline?`<div class="card-tl">${g.tagline}</div>`:""}
+        <div class="card-why">${g.whyYoullLoveIt||""}</div>
+        <div class="card-footer">
+          <div class="card-tags">${(g.tags||[]).map(t=>`<span class="tag">${t}</span>`).join("")}</div>
+          <span class="review ${rv.cls}">${rv.label}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+  showStep("results");
+}
+
+/* ── RESET ── */
+function resetApp() {
+  topGames=[]; manualGames=[]; playerName="";
+  document.getElementById("steam-input").value="";
+  document.getElementById("desire-input").value="";
+  document.getElementById("chips-wrap").innerHTML="";
+  document.getElementById("manual-hint").innerHTML="";
+  document.getElementById("manual-warn").style.display="none";
+  document.getElementById("detected-games").style.display="none";
+  document.getElementById("player-tag").style.display="none";
+  document.getElementById("cards-grid").innerHTML="";
+  showStep("input");
+}
+
+/* ── PWA INSTALL ── */
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  deferredInstall = e;
+  document.getElementById("install-banner").classList.remove("hidden");
+});
+function installApp() {
+  if (!deferredInstall) return;
+  deferredInstall.prompt();
+  deferredInstall.userChoice.then(() => { deferredInstall=null; dismissInstall(); });
+}
+function dismissInstall() {
+  document.getElementById("install-banner").classList.add("hidden");
+}
+window.addEventListener("appinstalled", dismissInstall);
+
+/* ── SERVICE WORKER ── */
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(console.warn);
+}
+
+/* ── WAKE LOCK ── */
+(async function() {
+  if ("wakeLock" in navigator) {
+    try {
+      await navigator.wakeLock.request("screen");
+    } catch {}
+  }
+})();
+</script>
+</body>
+</html>
