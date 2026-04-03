@@ -20,433 +20,256 @@
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
   <style>
     :root {
-      --cyan: #00e8ff;
-      --purple: #aa55ff;
-      --bg: #030710;
-      --panel-bg: rgba(3,9,20,0.9);
-      --border: rgba(0,160,255,0.12);
-      --text: #bbd8f8;
-      --dim: #1e4a68;
-      --dimmer: #0d2030;
-      --font-orb: 'Orbitron', sans-serif;
-      --font-raj: 'Rajdhani', sans-serif;
-      --font-mono: 'Share Tech Mono', monospace;
-      --safe-top: env(safe-area-inset-top, 0px);
-      --safe-bot: env(safe-area-inset-bottom, 0px);
+      --cyan:#00e8ff; --purple:#aa55ff; --bg:#030710;
+      --panel-bg:rgba(3,9,20,0.9); --border:rgba(0,160,255,0.12);
+      --text:#bbd8f8; --dim:#1e4a68; --dimmer:#0d2030;
+      --font-orb:'Orbitron',sans-serif; --font-raj:'Rajdhani',sans-serif;
+      --font-mono:'Share Tech Mono',monospace;
+      --safe-top:env(safe-area-inset-top,0px); --safe-bot:env(safe-area-inset-bottom,0px);
+      --bar-h:0px;
     }
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html { font-size: clamp(14px, 2.2vw, 17px); }
-    body {
-      background: var(--bg); color: var(--text);
-      font-family: var(--font-raj); min-height: 100vh;
-      overflow-x: hidden; cursor: none;
-    }
-    ::-webkit-scrollbar { width: 3px; }
-    ::-webkit-scrollbar-track { background: #040810; }
-    ::-webkit-scrollbar-thumb { background: rgba(0,180,255,0.18); border-radius: 2px; }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html{font-size:clamp(14px,2.2vw,17px)}
+    body{background:var(--bg);color:var(--text);font-family:var(--font-raj);min-height:100vh;overflow-x:hidden;cursor:none}
+    ::-webkit-scrollbar{width:3px}
+    ::-webkit-scrollbar-track{background:#040810}
+    ::-webkit-scrollbar-thumb{background:rgba(0,180,255,.18);border-radius:2px}
 
-    /* ── CURSOR ── */
-    #c-outer {
-      position: fixed; pointer-events: none; z-index: 9999;
-      width: 28px; height: 28px; border-radius: 50%;
-      border: 1px solid rgba(0,232,255,0.65);
-      box-shadow: 0 0 10px rgba(0,232,255,0.35);
-      transform: translate(-50%,-50%);
-      transition: width .15s, height .15s;
-      will-change: left, top;
-    }
-    #c-inner {
-      position: fixed; pointer-events: none; z-index: 10000;
-      width: 5px; height: 5px; border-radius: 50%;
-      background: var(--cyan);
-      box-shadow: 0 0 10px var(--cyan), 0 0 22px rgba(0,232,255,0.5);
-      transform: translate(-50%,-50%);
-      will-change: left, top;
-    }
-    @media (hover: none) { #c-outer, #c-inner { display: none; } body { cursor: auto; } }
+    /* CURSOR */
+    #c-outer{position:fixed;pointer-events:none;z-index:9999;width:28px;height:28px;border-radius:50%;border:1px solid rgba(0,232,255,.65);box-shadow:0 0 10px rgba(0,232,255,.35);transform:translate(-50%,-50%);will-change:left,top}
+    #c-inner{position:fixed;pointer-events:none;z-index:10000;width:5px;height:5px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan),0 0 22px rgba(0,232,255,.5);transform:translate(-50%,-50%);will-change:left,top}
+    @media(hover:none){#c-outer,#c-inner{display:none}body{cursor:auto}}
 
-    /* ── BG ── */
-    #bg-grid {
-      position: fixed; inset: 0; z-index: 0; pointer-events: none;
-      background-image:
-        linear-gradient(rgba(0,130,255,.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0,130,255,.04) 1px, transparent 1px);
-      background-size: clamp(32px,6vw,52px) clamp(32px,6vw,52px);
-    }
-    #bg-glow {
-      position: fixed; inset: 0; z-index: 0; pointer-events: none;
-      background:
-        radial-gradient(ellipse 70% 50% at 50% 0%, rgba(0,70,180,.15) 0%, transparent 65%),
-        radial-gradient(ellipse 40% 30% at 80% 85%, rgba(80,0,180,.08) 0%, transparent 55%);
-    }
-    #rings-root {
-      position: fixed; left: 50%; top: 40%;
-      width: 0; height: 0; z-index: 0; pointer-events: none;
-    }
-    .ring-wave {
-      position: absolute; border-radius: 50%;
-      border: 1px solid rgba(0,200,255,.09);
-      transform: translate(-50%,-50%);
-      animation: ring-out 10s ease-out infinite;
-    }
-    @keyframes ring-out {
-      0%   { width: 60px; height: 36px; opacity: .5; }
-      100% { width: 2600px; height: 1560px; opacity: 0; }
-    }
-    #ptcl-wrap { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-    .ptcl {
-      position: absolute; border-radius: 50%;
-      animation: ptcl-rise linear infinite;
-    }
-    @keyframes ptcl-rise {
-      0%   { transform: translateY(108vh) translateX(0px); opacity: 0; }
-      8%   { opacity: 1; }
-      92%  { opacity: 1; }
-      100% { transform: translateY(-10vh) translateX(var(--drift)); opacity: 0; }
-    }
-    .scanlines {
-      position: fixed; inset: 0; z-index: 1; pointer-events: none;
-      background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,.045) 3px, rgba(0,0,0,.045) 4px);
-    }
+    /* BG */
+    #bg-grid{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(0,130,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(0,130,255,.04) 1px,transparent 1px);background-size:clamp(32px,6vw,52px) clamp(32px,6vw,52px)}
+    #bg-glow{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 70% 50% at 50% 0%,rgba(0,70,180,.15) 0%,transparent 65%),radial-gradient(ellipse 40% 30% at 80% 85%,rgba(80,0,180,.08) 0%,transparent 55%)}
+    #rings-root{position:fixed;left:50%;top:40%;width:0;height:0;z-index:0;pointer-events:none}
+    .ring-wave{position:absolute;border-radius:50%;border:1px solid rgba(0,200,255,.08);transform:translate(-50%,-50%);animation:ring-out 10s ease-out infinite}
+    @keyframes ring-out{0%{width:60px;height:36px;opacity:.45}100%{width:2600px;height:1560px;opacity:0}}
+    #ptcl-wrap{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+    .ptcl{position:absolute;border-radius:50%;animation:ptcl-rise linear infinite}
+    @keyframes ptcl-rise{0%{transform:translateY(108vh) translateX(0);opacity:0}8%{opacity:1}92%{opacity:1}100%{transform:translateY(-10vh) translateX(var(--drift));opacity:0}}
+    .scanlines{position:fixed;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,.04) 3px,rgba(0,0,0,.04) 4px)}
 
-    /* ── LAYOUT ── */
-    #app {
-      position: relative; z-index: 2;
-      max-width: min(860px, 100%);
-      margin: 0 auto;
-      padding: clamp(24px,5vh,52px) clamp(14px,4vw,24px) clamp(40px,8vh,70px);
-      padding-top: calc(clamp(24px,5vh,52px) + var(--safe-top));
-      padding-bottom: calc(clamp(40px,8vh,70px) + var(--safe-bot));
-    }
+    /* INSTALL BAR */
+    #install-bar{position:fixed;top:0;left:0;right:0;z-index:7000;padding:clamp(9px,2vw,13px) clamp(14px,4vw,24px);padding-top:calc(clamp(9px,2vw,13px) + var(--safe-top));background:rgba(2,7,18,.97);border-bottom:1px solid rgba(0,232,255,.15);backdrop-filter:blur(20px);display:flex;align-items:center;justify-content:space-between;gap:12px;animation:slide-down .4s ease both}
+    @keyframes slide-down{from{transform:translateY(-100%);opacity:0}to{transform:translateY(0);opacity:1}}
+    #install-bar.hidden{display:none}
+    .ibar-txt{font-family:var(--font-raj);font-size:clamp(.76rem,2vw,.9rem);color:#2e6888;letter-spacing:.04em;line-height:1.35}
+    .ibar-txt strong{color:var(--cyan)}
+    .ibar-btns{display:flex;gap:7px;flex-shrink:0}
 
-    /* ── HEADER ── */
-    .header { text-align: center; margin-bottom: clamp(28px,5vh,52px); }
-    .logo-row {
-      display: inline-flex; align-items: center; justify-content: center;
-      animation: warp-in 1.1s cubic-bezier(.16,1,.3,1) both;
-    }
-    @keyframes warp-in {
-      0%   { filter: blur(26px) hue-rotate(220deg); transform: scale(1.5) skewX(-18deg); opacity: 0; }
-      55%  { filter: blur(4px)  hue-rotate(40deg);  transform: scale(.97) skewX(-2deg);  opacity: .8; }
-      100% { filter: blur(0)    hue-rotate(0deg);   transform: scale(1)   skewX(0deg);   opacity: 1; }
-    }
-    .word-fast {
-      font-family: var(--font-orb); font-weight: 900;
-      font-size: clamp(1.9rem,7vw,4rem); letter-spacing: .05em;
-      color: var(--cyan);
-      text-shadow: 0 0 22px rgba(0,232,255,.5), 0 0 55px rgba(0,232,255,.15);
-    }
-    .logo-portal {
-      display: flex; align-items: center; justify-content: center;
-      width: clamp(28px,6vw,52px); height: clamp(28px,6vw,52px);
-      position: relative; flex-shrink: 0; margin: 0 3px;
-    }
-    .pr { position: absolute; border-radius: 50%; border: 2px solid transparent; }
-    .pr1 { inset: 0;   border-top-color: var(--cyan);   border-right-color: rgba(0,232,255,.3); animation: ps 1.4s linear infinite; }
-    .pr2 { inset: 5px; border-bottom-color: var(--purple); border-left-color: rgba(153,85,255,.35); animation: ps 2.1s linear infinite reverse; }
-    .pr3 { inset: 10px; border: 1px solid transparent; border-top-color: rgba(0,232,255,.35); animation: ps 3s linear infinite; }
-    .pdot {
-      width: 5px; height: 5px; border-radius: 50%; position: relative; z-index: 2;
-      background: var(--cyan); box-shadow: 0 0 8px var(--cyan), 0 0 18px rgba(0,232,255,.7);
-      animation: pdot-p 1.4s ease-in-out infinite;
-    }
-    @keyframes ps    { to { transform: rotate(360deg); } }
-    @keyframes pdot-p {
-      0%,100% { transform: scale(1);   box-shadow: 0 0 8px var(--cyan), 0 0 18px rgba(0,232,255,.7); }
-      50%     { transform: scale(1.55); box-shadow: 0 0 14px var(--cyan), 0 0 32px rgba(0,232,255,.9); }
-    }
-    .word-travel {
-      font-family: var(--font-orb); font-weight: 900;
-      font-size: clamp(1.9rem,7vw,4rem); letter-spacing: .05em;
-      background: linear-gradient(135deg, var(--purple) 0%, var(--cyan) 45%, var(--purple) 100%);
-      background-size: 220% 100%;
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-      animation: travel-sweep 3.5s ease-in-out infinite;
-    }
-    @keyframes travel-sweep {
-      0%,100% { background-position: 0% 50%; }
-      50%      { background-position: 100% 50%; }
-    }
-    .slogan {
-      font-family: var(--font-mono); color: #1c4a68; letter-spacing: .06em;
-      font-size: clamp(.7rem,2.2vw,.95rem); margin-top: clamp(10px,2vw,16px); min-height: 1.4em;
-    }
-    .cursor-blink {
-      display: inline-block; width: 2px; height: .88em;
-      background: #00c8f0; margin-left: 2px; vertical-align: middle;
-      animation: cblink 1s step-end infinite;
-    }
-    @keyframes cblink { 0%,100%{opacity:1;} 50%{opacity:0;} }
-    .sub-slogan {
-      font-family: var(--font-raj); color: #0d2840; letter-spacing: .18em;
-      text-transform: uppercase; font-size: clamp(.65rem,1.8vw,.85rem); margin-top: 6px; min-height: 1.2em;
-    }
+    /* SETTINGS BUTTON */
+    #btn-settings{position:fixed;top:clamp(12px,3vw,20px);right:clamp(12px,3vw,20px);z-index:8000;width:38px;height:38px;background:rgba(3,9,20,.88);border:1px solid rgba(0,200,240,.2);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:none;transition:all .22s;backdrop-filter:blur(12px)}
+    #btn-settings:hover{border-color:var(--cyan);box-shadow:0 0 18px rgba(0,232,255,.25);transform:rotate(45deg)}
+    #btn-settings svg{width:16px;height:16px;stroke:#1e6080;transition:stroke .22s}
+    #btn-settings:hover svg{stroke:var(--cyan)}
 
-    /* ── PANEL ── */
-    .panel {
-      background: var(--panel-bg);
-      border: 1px solid var(--border);
-      border-radius: 3px;
-      padding: clamp(18px,4vw,32px);
-      margin-bottom: 18px; position: relative;
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-    }
-    .panel::before {
-      content:''; position: absolute; top: 0; left: 12%; right: 12%; height: 1px;
-      background: linear-gradient(90deg, transparent, rgba(0,220,255,.5), transparent);
-    }
-    .panel-label {
-      font-family: var(--font-orb); font-size: clamp(.5rem,1.5vw,.62rem);
-      letter-spacing: .36em; color: var(--cyan); text-transform: uppercase;
-      margin-bottom: clamp(12px,3vw,20px); display: flex; align-items: center; gap: 10px;
-    }
-    .panel-label::after { content:''; flex:1; height:1px; background: linear-gradient(90deg, rgba(0,200,240,.2), transparent); }
-    .panel-desc { color: var(--dim); font-size: clamp(.85rem,2.2vw,.97rem); letter-spacing: .04em; line-height: 1.7; margin-bottom: clamp(14px,3vw,20px); }
+    /* SETTINGS OVERLAY */
+    #settings-overlay{position:fixed;inset:0;z-index:8500;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);display:flex;align-items:flex-start;justify-content:flex-end;padding:clamp(56px,10vw,72px) clamp(12px,3vw,20px) 20px;opacity:0;pointer-events:none;transition:opacity .25s}
+    #settings-overlay.open{opacity:1;pointer-events:all}
+    #settings-panel{background:rgba(3,9,22,.97);border:1px solid rgba(0,200,240,.16);border-radius:4px;width:min(360px,calc(100vw - 24px));padding:clamp(18px,4vw,26px);transform:translateY(-14px) scale(.97);transition:transform .25s,opacity .25s;opacity:0;backdrop-filter:blur(20px);max-height:85vh;overflow-y:auto}
+    #settings-overlay.open #settings-panel{transform:translateY(0) scale(1);opacity:1}
+    .settings-title{font-family:var(--font-orb);font-size:clamp(.52rem,1.4vw,.6rem);letter-spacing:.32em;color:var(--cyan);text-transform:uppercase;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between}
+    .settings-close{font-family:var(--font-raj);font-size:.9rem;color:#1a4060;cursor:none;transition:color .15s;letter-spacing:0}
+    .settings-close:hover{color:var(--cyan)}
 
-    /* ── API KEY BOX ── */
-    #api-box {
-      background: rgba(0,232,255,.04);
-      border: 1px solid rgba(0,232,255,.18);
-      border-radius: 3px; padding: clamp(14px,3vw,24px); margin-bottom: 18px;
-      animation: slide-in .4s ease both;
-    }
-    @keyframes slide-in {
-      from { opacity: 0; transform: translateY(-12px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-    #api-box.hidden { display: none; }
-    .api-label {
-      font-family: var(--font-orb); font-size: clamp(.5rem,1.5vw,.6rem);
-      letter-spacing: .3em; color: var(--cyan); text-transform: uppercase; margin-bottom: 10px;
-    }
-    .api-desc { color: #124060; font-size: clamp(.75rem,2vw,.86rem); line-height: 1.65; margin-bottom: 14px; }
-    .api-desc a { color: #006e8c; text-decoration: none; }
+    /* API SECTION */
+    .api-toggle-label{font-family:var(--font-orb);font-size:clamp(.48rem,1.3vw,.56rem);letter-spacing:.28em;color:var(--cyan);text-transform:uppercase;margin-bottom:12px}
+    .api-toggle-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+    .api-opt{position:relative;border:1px solid rgba(0,160,255,.14);border-radius:3px;padding:10px 10px 8px;cursor:none;transition:all .2s;background:rgba(0,10,28,.6);display:flex;flex-direction:column;gap:3px}
+    .api-opt:hover{border-color:rgba(0,200,240,.3)}
+    .api-opt.active{border-color:var(--cyan);background:rgba(0,200,240,.07);box-shadow:0 0 18px rgba(0,200,240,.1)}
+    .api-opt-name{font-family:var(--font-orb);font-size:clamp(.54rem,1.4vw,.62rem);font-weight:700;letter-spacing:.08em;color:#3a7090;transition:color .2s}
+    .api-opt.active .api-opt-name{color:var(--cyan)}
+    .api-opt-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:2px}
+    .badge-free{font-family:var(--font-orb);font-size:clamp(.4rem,.95vw,.48rem);letter-spacing:.1em;padding:2px 6px;border-radius:1px;text-transform:uppercase;background:rgba(0,200,100,.12);border:1px solid rgba(0,200,100,.25);color:#00c870}
+    .badge-paid{font-family:var(--font-orb);font-size:clamp(.4rem,.95vw,.48rem);letter-spacing:.1em;padding:2px 6px;border-radius:1px;text-transform:uppercase;background:rgba(170,85,255,.12);border:1px solid rgba(170,85,255,.25);color:#cc88ff}
+    .badge-best{font-family:var(--font-orb);font-size:clamp(.38rem,.88vw,.44rem);letter-spacing:.08em;padding:1px 5px;border-radius:1px;text-transform:uppercase;background:rgba(0,232,255,.1);border:1px solid rgba(0,232,255,.2);color:var(--cyan)}
+    .api-opt-sub{font-family:var(--font-raj);font-size:clamp(.62rem,1.6vw,.7rem);color:#0e2030;letter-spacing:.03em;margin-top:1px}
+    .api-info{background:rgba(0,15,35,.9);border:1px solid rgba(0,200,240,.12);border-radius:2px;padding:10px 12px;margin-bottom:12px;font-family:var(--font-raj);font-size:clamp(.68rem,1.8vw,.78rem);color:#1a4460;line-height:1.65;letter-spacing:.02em}
+    .api-info a{color:#006e8c;text-decoration:none;border-bottom:1px solid rgba(0,110,140,.3)}
+    .api-info a:hover{color:var(--cyan)}
+    .api-info strong{color:#2e7090}
+    .saved-ok{color:#00c870;font-family:var(--font-orb);font-size:clamp(.42rem,1.1vw,.52rem);letter-spacing:.2em;text-transform:uppercase;text-align:center;padding:8px;animation:fadein .3s ease}
+    @keyframes fadein{from{opacity:0}to{opacity:1}}
 
-    /* ── INPUTS ── */
-    .input-row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
-    .field {
-      flex: 1; min-width: 0;
-      background: rgba(0,10,28,.75); border: 1px solid rgba(0,155,255,.15); border-radius: 2px;
-      padding: clamp(10px,2vw,13px) clamp(12px,2.5vw,16px);
-      color: #b8d8f8; font-family: var(--font-raj);
-      font-size: clamp(.85rem,2.2vw,1rem); letter-spacing: .04em; outline: none;
-      transition: border-color .2s, box-shadow .2s; cursor: none;
-    }
-    .field:focus { border-color: var(--cyan); box-shadow: 0 0 18px rgba(0,200,240,.1); }
-    .field::placeholder { color: #0c1e30; }
-    textarea.field { resize: vertical; min-height: clamp(64px,12vw,80px); margin-bottom: 14px; cursor: auto; }
-    .field[type="password"] { font-family: var(--font-mono); letter-spacing: .15em; }
+    /* FIELDS */
+    .field{width:100%;background:rgba(0,10,28,.75);border:1px solid rgba(0,155,255,.15);border-radius:2px;padding:clamp(10px,2vw,12px) clamp(12px,2.5vw,14px);color:#b8d8f8;font-family:var(--font-mono);font-size:clamp(.7rem,1.8vw,.8rem);letter-spacing:.08em;outline:none;transition:border-color .2s,box-shadow .2s;cursor:none;margin-bottom:10px}
+    .field:focus{border-color:var(--cyan);box-shadow:0 0 18px rgba(0,200,240,.1)}
+    .field::placeholder{color:#0c1e30;font-family:var(--font-raj);letter-spacing:.04em}
+    .field-row{display:flex;gap:8px;margin-bottom:10px}
+    .field-row .field{margin-bottom:0;flex:1;min-width:0}
+    textarea.field{resize:vertical;min-height:clamp(64px,12vw,80px);font-family:var(--font-raj);letter-spacing:.04em;cursor:auto;margin-bottom:14px}
 
-    .btn {
-      background: transparent; border: 1px solid var(--cyan); color: var(--cyan);
-      padding: clamp(10px,2vw,13px) clamp(14px,3vw,22px);
-      font-family: var(--font-orb); font-size: clamp(.5rem,1.4vw,.62rem); font-weight: 700;
-      letter-spacing: .14em; text-transform: uppercase; cursor: none; border-radius: 2px;
-      transition: all .2s; white-space: nowrap;
-    }
-    .btn:hover { background: rgba(0,200,240,.1); box-shadow: 0 0 24px rgba(0,200,240,.25); }
-    .btn:active { transform: scale(.97); }
-    .btn-prime {
-      background: linear-gradient(135deg, rgba(0,200,240,.14), rgba(100,0,240,.12));
-    }
-    .btn-prime:hover {
-      background: linear-gradient(135deg, rgba(0,200,240,.24), rgba(100,0,240,.22));
-      box-shadow: 0 0 34px rgba(0,200,240,.3);
-    }
-    .btn-ghost {
-      border-color: rgba(0,200,240,.16); color: #144460;
-      font-size: clamp(.48rem,1.3vw,.6rem); padding: clamp(9px,2vw,11px) clamp(12px,2.5vw,18px);
-    }
-    .btn-ghost:hover { color: var(--cyan); border-color: rgba(0,200,240,.36); }
-    .btn-full { width: 100%; text-align: center; }
+    /* BUTTONS */
+    .btn{background:transparent;border:1px solid var(--cyan);color:var(--cyan);padding:clamp(9px,2vw,12px) clamp(13px,2.5vw,20px);font-family:var(--font-orb);font-size:clamp(.48rem,1.3vw,.6rem);font-weight:700;letter-spacing:.14em;text-transform:uppercase;cursor:none;border-radius:2px;transition:all .2s;white-space:nowrap}
+    .btn:hover{background:rgba(0,200,240,.1);box-shadow:0 0 24px rgba(0,200,240,.25)}
+    .btn:active{transform:scale(.97)}
+    .btn-prime{background:linear-gradient(135deg,rgba(0,200,240,.14),rgba(100,0,240,.12))}
+    .btn-prime:hover{background:linear-gradient(135deg,rgba(0,200,240,.24),rgba(100,0,240,.22));box-shadow:0 0 34px rgba(0,200,240,.3)}
+    .btn-ghost{border-color:rgba(0,200,240,.16);color:#144460;font-size:clamp(.46rem,1.2vw,.58rem)}
+    .btn-ghost:hover{color:var(--cyan);border-color:rgba(0,200,240,.36)}
+    .btn-sm{padding:clamp(7px,1.5vw,9px) clamp(10px,2vw,14px);font-size:clamp(.44rem,1.1vw,.54rem)}
+    .btn-full{width:100%;text-align:center;margin-top:4px}
 
-    .err  { color: #ff5555; font-size: clamp(.75rem,2vw,.88rem); margin-top: 8px; letter-spacing: .03em; }
-    .warn { color: #dd8040; font-size: clamp(.75rem,2vw,.86rem); margin-bottom: 12px; }
-    .hint { color: #0e2234; font-size: clamp(.72rem,1.9vw,.84rem); margin-top: 10px; line-height: 1.6; }
-    .hint a { color: #005e78; text-decoration: none; }
-    .hint strong { color: #006e8c; }
-    .divider { text-align: center; color: #08161e; font-size: .78rem; letter-spacing: .2em; text-transform: uppercase; margin: 14px 0; }
+    /* LAYOUT */
+    #app{position:relative;z-index:2;max-width:min(860px,100%);margin:0 auto;padding:clamp(24px,5vh,52px) clamp(14px,4vw,24px) clamp(40px,8vh,70px);padding-top:calc(clamp(24px,5vh,52px) + var(--safe-top));padding-bottom:calc(clamp(40px,8vh,70px) + var(--safe-bot));transition:padding-top .3s}
 
-    /* ── CHIPS ── */
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; max-height: 148px; overflow-y: auto; }
-    .chip {
-      background: rgba(0,55,95,.2); border: 1px solid rgba(0,155,255,.14);
-      border-radius: 2px; padding: 4px 10px; font-size: clamp(.72rem,1.8vw,.84rem);
-      color: #2e6888; display: flex; align-items: center; gap: 6px; cursor: none;
-      transition: all .15s;
-    }
-    .chip:hover { border-color: rgba(255,65,65,.28); background: rgba(255,40,40,.07); color: #ff7070; }
-    .chip-h { color: var(--cyan); font-weight: 600; font-size: .78rem; }
+    /* HEADER */
+    .header{text-align:center;margin-bottom:clamp(28px,5vh,52px)}
+    .logo-row{display:inline-flex;align-items:center;justify-content:center;animation:warp-in 1.1s cubic-bezier(.16,1,.3,1) both}
+    @keyframes warp-in{0%{filter:blur(26px) hue-rotate(220deg);transform:scale(1.5) skewX(-18deg);opacity:0}55%{filter:blur(4px) hue-rotate(40deg);transform:scale(.97) skewX(-2deg);opacity:.8}100%{filter:blur(0) hue-rotate(0deg);transform:scale(1) skewX(0deg);opacity:1}}
+    .word-fast{font-family:var(--font-orb);font-weight:900;font-size:clamp(1.9rem,7vw,4rem);letter-spacing:.05em;color:var(--cyan);text-shadow:0 0 22px rgba(0,232,255,.5),0 0 55px rgba(0,232,255,.15)}
+    .logo-portal{display:flex;align-items:center;justify-content:center;width:clamp(28px,6vw,52px);height:clamp(28px,6vw,52px);position:relative;flex-shrink:0;margin:0 3px}
+    .pr{position:absolute;border-radius:50%;border:2px solid transparent}
+    .pr1{inset:0;border-top-color:var(--cyan);border-right-color:rgba(0,232,255,.3);animation:ps 1.4s linear infinite}
+    .pr2{inset:5px;border-bottom-color:var(--purple);border-left-color:rgba(153,85,255,.35);animation:ps 2.1s linear infinite reverse}
+    .pr3{inset:10px;border:1px solid transparent;border-top-color:rgba(0,232,255,.35);animation:ps 3s linear infinite}
+    .pdot{width:5px;height:5px;border-radius:50%;position:relative;z-index:2;background:var(--cyan);box-shadow:0 0 8px var(--cyan),0 0 18px rgba(0,232,255,.7);animation:pdot-p 1.4s ease-in-out infinite}
+    @keyframes ps{to{transform:rotate(360deg)}}
+    @keyframes pdot-p{0%,100%{transform:scale(1)}50%{transform:scale(1.55);box-shadow:0 0 14px var(--cyan),0 0 32px rgba(0,232,255,.9)}}
+    .word-travel{font-family:var(--font-orb);font-weight:900;font-size:clamp(1.9rem,7vw,4rem);letter-spacing:.05em;background:linear-gradient(135deg,var(--purple) 0%,var(--cyan) 45%,var(--purple) 100%);background-size:220% 100%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:travel-sweep 3.5s ease-in-out infinite}
+    @keyframes travel-sweep{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+    .slogan{font-family:var(--font-mono);color:#1c4a68;letter-spacing:.06em;font-size:clamp(.68rem,2.2vw,.92rem);margin-top:clamp(10px,2vw,16px);min-height:1.4em}
+    .cursor-blink{display:inline-block;width:2px;height:.88em;background:#00c8f0;margin-left:2px;vertical-align:middle;animation:cblink 1s step-end infinite}
+    @keyframes cblink{0%,100%{opacity:1}50%{opacity:0}}
+    .sub-slogan{font-family:var(--font-raj);color:#0d2840;letter-spacing:.18em;text-transform:uppercase;font-size:clamp(.62rem,1.8vw,.84rem);margin-top:6px;min-height:1.2em}
 
-    /* ── LOADER ── */
-    .loader { text-align: center; padding: clamp(30px,6vh,48px) 20px; }
-    .spin-ring {
-      width: clamp(48px,10vw,68px); height: clamp(48px,10vw,68px); margin: 0 auto 22px;
-      border: 2px solid rgba(0,180,255,.06);
-      border-top-color: var(--cyan); border-right-color: rgba(0,200,255,.25);
-      border-radius: 50%; animation: spin .85s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .loader-txt {
-      font-family: var(--font-orb); font-size: clamp(.52rem,1.6vw,.66rem);
-      letter-spacing: .28em; color: var(--cyan); text-transform: uppercase;
-    }
+    /* PANEL */
+    .panel{background:var(--panel-bg);border:1px solid var(--border);border-radius:3px;padding:clamp(18px,4vw,30px);margin-bottom:18px;position:relative;backdrop-filter:blur(16px)}
+    .panel::before{content:'';position:absolute;top:0;left:12%;right:12%;height:1px;background:linear-gradient(90deg,transparent,rgba(0,220,255,.5),transparent)}
+    .panel-label{font-family:var(--font-orb);font-size:clamp(.5rem,1.5vw,.6rem);letter-spacing:.36em;color:var(--cyan);text-transform:uppercase;margin-bottom:clamp(12px,3vw,20px);display:flex;align-items:center;gap:10px}
+    .panel-label::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(0,200,240,.2),transparent)}
+    .panel-desc{color:var(--dim);font-size:clamp(.84rem,2.2vw,.96rem);letter-spacing:.04em;line-height:1.7;margin-bottom:clamp(14px,3vw,20px)}
 
-    /* ── GENERATING ── */
-    .gen { text-align: center; padding: clamp(40px,8vh,60px) 20px; }
-    .gen-icon {
-      font-size: clamp(2rem,6vw,3rem); margin-bottom: 20px; display: inline-block;
-      animation: gen-warp 2s ease-in-out infinite;
-    }
-    @keyframes gen-warp {
-      0%,100% { opacity: 1; transform: scale(1) rotate(0); filter: hue-rotate(0deg); }
-      50%     { opacity: .45; transform: scale(.88) rotate(180deg); filter: hue-rotate(120deg); }
-    }
-    .gen-title {
-      font-family: var(--font-orb); font-size: clamp(.6rem,1.8vw,.74rem);
-      letter-spacing: .28em; color: var(--cyan); text-transform: uppercase; margin-bottom: 7px;
-    }
-    .gen-sub { color: #102030; font-size: clamp(.8rem,2vw,.9rem); letter-spacing: .08em; }
+    /* STEAM INPUT */
+    .input-row{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+    .input-row .field{flex:1;min-width:0;margin-bottom:0;width:auto;font-family:var(--font-raj);letter-spacing:.04em}
+    .steam-hint-trigger{color:#006e8c;border-bottom:1px dashed rgba(0,110,140,.4);cursor:none;transition:color .15s}
+    .steam-hint-trigger:hover{color:var(--cyan)}
 
-    /* ── PLAYER TAG ── */
-    .player-tag {
-      font-family: var(--font-orb); font-size: clamp(.52rem,1.4vw,.66rem);
-      letter-spacing: .2em; color: var(--cyan); margin-bottom: 12px;
-    }
+    /* POPOVER */
+    .steam-wrap{position:relative}
+    .popover{position:absolute;left:0;top:calc(100% + 8px);background:rgba(2,8,22,.97);border:1px solid rgba(0,200,240,.18);border-radius:3px;padding:14px 16px;z-index:500;width:min(360px,90vw);font-family:var(--font-raj);font-size:clamp(.7rem,1.9vw,.8rem);color:#2e6888;line-height:1.7;animation:popover-in .2s ease both;box-shadow:0 12px 40px rgba(0,0,0,.7)}
+    .popover::before{content:'';position:absolute;top:-5px;left:20px;width:9px;height:9px;background:rgba(2,8,22,.97);border-left:1px solid rgba(0,200,240,.18);border-top:1px solid rgba(0,200,240,.18);transform:rotate(45deg)}
+    @keyframes popover-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+    #steam-popover.hidden{display:none}
+    .popover-title{font-family:var(--font-orb);font-size:clamp(.46rem,1.2vw,.54rem);letter-spacing:.28em;color:var(--cyan);text-transform:uppercase;margin-bottom:10px}
+    .pop-row{margin-bottom:8px}
+    .pop-label{color:#124030;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;margin-bottom:3px}
+    .pop-code{background:rgba(0,200,240,.06);border:1px solid rgba(0,200,240,.12);border-radius:2px;padding:5px 9px;font-family:var(--font-mono);font-size:clamp(.58rem,1.4vw,.68rem);color:#3a8898;word-break:break-all}
+    .pop-note{color:#0a1e28;font-size:.7rem;margin-top:10px;line-height:1.6}
+    .pop-note a{color:#005e78;text-decoration:none}
+    .pop-note code{color:#1a3a48;font-family:var(--font-mono)}
 
-    /* ── RESULTS ── */
-    .res-header { text-align: center; margin-bottom: clamp(20px,4vh,32px); }
-    .res-title {
-      font-family: var(--font-orb); font-size: clamp(.85rem,3vw,1.1rem); font-weight: 700;
-      letter-spacing: .1em; color: #00e8ff; text-transform: uppercase; margin-bottom: 5px;
-      text-shadow: 0 0 22px rgba(0,232,255,.4);
-    }
-    .res-sub { color: #163450; font-size: clamp(.75rem,2vw,.88rem); letter-spacing: .1em; }
+    .err{color:#ff5555;font-size:clamp(.72rem,1.9vw,.84rem);margin-top:8px;letter-spacing:.03em}
+    .warn{color:#dd8040;font-size:clamp(.72rem,1.9vw,.82rem);margin-bottom:12px}
+    .hint{color:#0e2234;font-size:clamp(.7rem,1.8vw,.8rem);margin-top:10px;line-height:1.6}
+    .hint a{color:#005e78;text-decoration:none}
+    .hint strong{color:#006e8c}
+    .divider{text-align:center;color:#08161e;font-size:.76rem;letter-spacing:.2em;text-transform:uppercase;margin:14px 0}
 
-    .cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(258px,100%), 1fr));
-      gap: clamp(12px,3vw,18px);
-    }
+    /* CHIPS */
+    .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;max-height:148px;overflow-y:auto}
+    .chip{background:rgba(0,55,95,.2);border:1px solid rgba(0,155,255,.14);border-radius:2px;padding:4px 10px;font-size:clamp(.7rem,1.8vw,.82rem);color:#2e6888;display:flex;align-items:center;gap:6px;cursor:none;transition:all .15s}
+    .chip:hover{border-color:rgba(255,65,65,.28);background:rgba(255,40,40,.07);color:#ff7070}
+    .chip-h{color:var(--cyan);font-weight:600;font-size:.78rem}
 
-    .card {
-      background: rgba(3,8,18,.93); border: 1px solid rgba(0,155,255,.1);
-      border-radius: 3px; overflow: hidden;
-      transition: transform .3s, border-color .3s;
-      animation: card-arrive .55s ease both; position: relative;
-    }
-    .card::after {
-      content:''; position: absolute; inset: 0; border-radius: 3px; pointer-events: none;
-      animation: card-pulse 3.5s ease-in-out infinite;
-    }
-    @keyframes card-pulse {
-      0%,100% { box-shadow: inset 0 0 0 rgba(0,200,255,0); }
-      50%     { box-shadow: inset 0 0 20px rgba(0,200,255,.055), 0 0 16px rgba(0,200,255,.08); }
-    }
-    .card:hover { transform: translateY(-5px); border-color: rgba(0,220,255,.3); }
-    .card:hover::after { animation: none; box-shadow: 0 0 30px rgba(0,200,255,.18), 0 14px 38px rgba(0,0,0,.7); }
-    .card:nth-child(1){animation-delay:.04s}.card:nth-child(2){animation-delay:.09s}
-    .card:nth-child(3){animation-delay:.14s}.card:nth-child(4){animation-delay:.19s}
-    .card:nth-child(5){animation-delay:.24s}.card:nth-child(6){animation-delay:.29s}
-    @keyframes card-arrive {
-      from { opacity: 0; transform: translateY(24px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
+    /* LOADER */
+    .loader{text-align:center;padding:clamp(30px,6vh,48px) 20px}
+    .spin-ring{width:clamp(48px,10vw,68px);height:clamp(48px,10vw,68px);margin:0 auto 22px;border:2px solid rgba(0,180,255,.06);border-top-color:var(--cyan);border-right-color:rgba(0,200,255,.25);border-radius:50%;animation:spin .85s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .loader-txt{font-family:var(--font-orb);font-size:clamp(.5rem,1.5vw,.64rem);letter-spacing:.28em;color:var(--cyan);text-transform:uppercase}
 
-    .card-img {
-      width: 100%; height: clamp(100px,18vw,130px);
-      object-fit: cover; display: block; background: #050d1c;
-    }
-    .card-ph {
-      width: 100%; height: clamp(100px,18vw,130px);
-      background: linear-gradient(135deg, #040b1c, #091830);
-      display: flex; align-items: center; justify-content: center;
-      font-size: clamp(1.8rem,4vw,2.5rem);
-      border-bottom: 1px solid rgba(0,155,255,.07);
-    }
-    .card-body { padding: clamp(10px,2.5vw,15px) clamp(11px,2.8vw,15px); }
-    .card-genre {
-      font-family: var(--font-orb); font-size: clamp(.46rem,1.2vw,.55rem);
-      letter-spacing: .3em; color: var(--cyan); text-transform: uppercase; margin-bottom: 4px;
-    }
-    .card-name {
-      font-family: var(--font-orb); font-size: clamp(.7rem,1.8vw,.82rem); font-weight: 700;
-      color: #ddf0ff; margin-bottom: 3px; line-height: 1.35; letter-spacing: .04em;
-    }
-    .card-tl { color: #1a4260; font-size: clamp(.7rem,1.8vw,.8rem); margin-bottom: 8px; font-style: italic; }
-    .card-why {
-      color: #2e5e7a; font-size: clamp(.72rem,1.9vw,.84rem); line-height: 1.55; letter-spacing: .02em;
-      margin-bottom: 10px; border-left: 2px solid rgba(0,200,240,.18); padding-left: 8px;
-    }
-    .card-footer { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 5px; }
-    .card-tags { display: flex; flex-wrap: wrap; gap: 4px; }
-    .tag {
-      background: rgba(0,65,110,.18); border: 1px solid rgba(0,155,255,.1);
-      border-radius: 1px; padding: 2px 6px; font-size: clamp(.56rem,1.3vw,.65rem);
-      color: #16516e; letter-spacing: .1em; text-transform: uppercase;
-    }
-    .review {
-      font-family: var(--font-orb); font-size: clamp(.46rem,1.1vw,.52rem); letter-spacing: .1em;
-      padding: 2px 7px; border-radius: 1px; text-transform: uppercase; white-space: nowrap;
-    }
-    .r-ow { background: rgba(0,220,110,.1);  border: 1px solid rgba(0,220,110,.22);  color: #00c870; }
-    .r-vp { background: rgba(0,190,255,.1);  border: 1px solid rgba(0,190,255,.22);  color: #00a8d8; }
-    .r-mp { background: rgba(160,200,80,.1); border: 1px solid rgba(160,200,80,.22); color: #90b840; }
-    .r-p  { background: rgba(200,180,60,.1); border: 1px solid rgba(200,180,60,.22); color: #b8a030; }
+    /* GENERATING */
+    .gen{text-align:center;padding:clamp(40px,8vh,60px) 20px}
+    .gen-icon{font-size:clamp(2rem,6vw,3rem);margin-bottom:20px;display:inline-block;animation:gen-warp 2s ease-in-out infinite}
+    @keyframes gen-warp{0%,100%{opacity:1;transform:scale(1) rotate(0);filter:hue-rotate(0deg)}50%{opacity:.45;transform:scale(.88) rotate(180deg);filter:hue-rotate(120deg)}}
+    .gen-title{font-family:var(--font-orb);font-size:clamp(.58rem,1.6vw,.72rem);letter-spacing:.28em;color:var(--cyan);text-transform:uppercase;margin-bottom:7px}
+    .gen-sub{color:#102030;font-size:clamp(.78rem,2vw,.88rem);letter-spacing:.08em}
 
-    .btn-restart { display: block; margin: clamp(22px,4vh,36px) auto 0; }
+    .player-tag{font-family:var(--font-orb);font-size:clamp(.5rem,1.3vw,.64rem);letter-spacing:.2em;color:var(--cyan);margin-bottom:12px}
 
-    /* ── INSTALL BANNER ── */
-    #install-banner {
-      position: fixed; bottom: 0; left: 0; right: 0; z-index: 8888;
-      padding: clamp(12px,3vw,18px) clamp(16px,4vw,24px);
-      padding-bottom: calc(clamp(12px,3vw,18px) + var(--safe-bot));
-      background: rgba(3,9,22,.96); border-top: 1px solid rgba(0,200,240,.18);
-      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-      display: flex; align-items: center; justify-content: space-between; gap: 14px;
-      animation: slide-up .4s ease both;
-    }
-    @keyframes slide-up {
-      from { transform: translateY(100%); opacity: 0; }
-      to   { transform: translateY(0);    opacity: 1; }
-    }
-    #install-banner.hidden { display: none; }
-    .install-txt {
-      font-family: var(--font-raj); font-size: clamp(.8rem,2.2vw,.95rem);
-      color: #2e6888; letter-spacing: .04em; line-height: 1.4;
-    }
-    .install-txt strong { color: var(--cyan); font-weight: 600; }
-    .install-btns { display: flex; gap: 8px; flex-shrink: 0; }
-    .btn-install { padding: clamp(9px,2vw,11px) clamp(14px,3vw,20px); font-size: clamp(.5rem,1.3vw,.6rem); }
-    .btn-dismiss { border-color: rgba(0,200,240,.15); color: #0d2030; font-size: clamp(.48rem,1.2vw,.58rem); padding: 9px 14px; }
-    .btn-dismiss:hover { color: #2e6888; }
+    /* RESULTS */
+    .res-header{text-align:center;margin-bottom:clamp(18px,4vh,30px)}
+    .res-title{font-family:var(--font-orb);font-size:clamp(.84rem,3vw,1.1rem);font-weight:700;letter-spacing:.1em;color:#00e8ff;text-transform:uppercase;margin-bottom:5px;text-shadow:0 0 22px rgba(0,232,255,.4)}
+    .res-sub{color:#163450;font-size:clamp(.72rem,2vw,.86rem);letter-spacing:.1em}
+    .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(258px,100%),1fr));gap:clamp(12px,3vw,18px)}
+    .card{background:rgba(3,8,18,.93);border:1px solid rgba(0,155,255,.1);border-radius:3px;overflow:hidden;transition:transform .3s,border-color .3s;animation:card-arrive .55s ease both;position:relative}
+    .card::after{content:'';position:absolute;inset:0;border-radius:3px;pointer-events:none;animation:card-pulse 3.5s ease-in-out infinite}
+    @keyframes card-pulse{0%,100%{box-shadow:inset 0 0 0 rgba(0,200,255,0)}50%{box-shadow:inset 0 0 20px rgba(0,200,255,.05),0 0 16px rgba(0,200,255,.08)}}
+    .card:hover{transform:translateY(-5px);border-color:rgba(0,220,255,.3)}
+    .card:hover::after{animation:none;box-shadow:0 0 30px rgba(0,200,255,.18),0 14px 38px rgba(0,0,0,.7)}
+    .card:nth-child(1){animation-delay:.04s}.card:nth-child(2){animation-delay:.09s}.card:nth-child(3){animation-delay:.14s}.card:nth-child(4){animation-delay:.19s}.card:nth-child(5){animation-delay:.24s}.card:nth-child(6){animation-delay:.29s}
+    @keyframes card-arrive{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+    .card-img{width:100%;height:clamp(98px,18vw,130px);object-fit:cover;display:block;background:#050d1c}
+    .card-ph{width:100%;height:clamp(98px,18vw,130px);background:linear-gradient(135deg,#040b1c,#091830);display:flex;align-items:center;justify-content:center;font-size:clamp(1.8rem,4vw,2.5rem);border-bottom:1px solid rgba(0,155,255,.07)}
+    .card-body{padding:clamp(10px,2.5vw,14px)}
+    .card-genre{font-family:var(--font-orb);font-size:clamp(.44rem,1.1vw,.54rem);letter-spacing:.3em;color:var(--cyan);text-transform:uppercase;margin-bottom:4px}
+    .card-name{font-family:var(--font-orb);font-size:clamp(.68rem,1.8vw,.8rem);font-weight:700;color:#ddf0ff;margin-bottom:3px;line-height:1.35;letter-spacing:.04em}
+    .card-tl{color:#1a4260;font-size:clamp(.68rem,1.7vw,.78rem);margin-bottom:8px;font-style:italic}
+    .card-why{color:#2e5e7a;font-size:clamp(.7rem,1.8vw,.82rem);line-height:1.55;letter-spacing:.02em;margin-bottom:10px;border-left:2px solid rgba(0,200,240,.18);padding-left:8px}
+    .card-footer{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:5px}
+    .card-tags{display:flex;flex-wrap:wrap;gap:4px}
+    .tag{background:rgba(0,65,110,.18);border:1px solid rgba(0,155,255,.1);border-radius:1px;padding:2px 6px;font-size:clamp(.54rem,1.2vw,.63rem);color:#16516e;letter-spacing:.1em;text-transform:uppercase}
+    .review{font-family:var(--font-orb);font-size:clamp(.44rem,1vw,.5rem);letter-spacing:.1em;padding:2px 7px;border-radius:1px;text-transform:uppercase;white-space:nowrap}
+    .r-ow{background:rgba(0,220,110,.1);border:1px solid rgba(0,220,110,.22);color:#00c870}
+    .r-vp{background:rgba(0,190,255,.1);border:1px solid rgba(0,190,255,.22);color:#00a8d8}
+    .r-mp{background:rgba(160,200,80,.1);border:1px solid rgba(160,200,80,.22);color:#90b840}
+    .r-p{background:rgba(200,180,60,.1);border:1px solid rgba(200,180,60,.22);color:#b8a030}
+    .btn-restart{display:block;margin:clamp(22px,4vh,36px) auto 0}
+
+    /* INLINE API BOX */
+    #api-inline-box{background:rgba(3,9,20,.92);border:1px solid rgba(0,200,240,.16);border-radius:3px;padding:clamp(16px,3vw,24px);margin-bottom:18px;position:relative}
+    #api-inline-box::before{content:'';position:absolute;top:0;left:12%;right:12%;height:1px;background:linear-gradient(90deg,transparent,rgba(0,220,255,.4),transparent)}
   </style>
 </head>
 <body>
 
-<!-- Dual cursor -->
 <div id="c-outer"></div>
 <div id="c-inner"></div>
-
-<!-- Background layers -->
 <div id="bg-grid"></div>
 <div id="bg-glow"></div>
 <div id="rings-root"></div>
 <div id="ptcl-wrap"></div>
 <div class="scanlines"></div>
 
-<!-- Main app -->
-<div id="app">
+<!-- INSTALL BAR -->
+<div id="install-bar" class="hidden">
+  <div class="ibar-txt"><strong>Instalar FastTravel</strong> — Use como um checkpoint, como um app nativo em seu desktop.</div>
+  <div class="ibar-btns">
+    <button class="btn btn-prime btn-sm" onclick="installApp()">Instalar</button>
+    <button class="btn btn-ghost btn-sm" onclick="dismissInstall()">Agora não</button>
+  </div>
+</div>
 
-  <!-- HEADER -->
+<!-- SETTINGS BUTTON -->
+<button id="btn-settings" onclick="toggleSettings()">
+  <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="3"/>
+    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+  </svg>
+</button>
+
+<!-- SETTINGS OVERLAY -->
+<div id="settings-overlay" onclick="closeSettingsOutside(event)">
+  <div id="settings-panel">
+    <div class="settings-title">
+      Configurações
+      <span class="settings-close" onclick="closeSettings()">✕ fechar</span>
+    </div>
+    <div id="api-section-settings"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
   <div class="header">
     <div class="logo-row">
       <span class="word-fast">FAST</span>
       <div class="logo-portal">
-        <div class="pr pr1"></div>
-        <div class="pr pr2"></div>
-        <div class="pr pr3"></div>
+        <div class="pr pr1"></div><div class="pr pr2"></div><div class="pr pr3"></div>
         <div class="pdot"></div>
       </div>
       <span class="word-travel">TRAVEL</span>
@@ -455,45 +278,45 @@
     <div class="sub-slogan" id="sl2"></div>
   </div>
 
-  <!-- API KEY BOX -->
-  <div id="api-box">
-    <div class="api-label">🔑 Chave API do Claude</div>
-    <p class="api-desc">
-      Para gerar recomendações personalizadas, insira sua chave da API Anthropic.<br>
-      Obtenha em <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> — ela não é salva em nenhum lugar.
-    </p>
-    <div class="input-row">
-      <input id="api-key-input" class="field" type="password" placeholder="sk-ant-api03-..."/>
-      <button class="btn btn-prime" onclick="saveApiKey()">Confirmar</button>
-    </div>
-    <div id="api-err" class="err" style="display:none"></div>
+  <!-- Inline API box (shown on demand) -->
+  <div id="api-inline-box" style="display:none">
+    <div id="api-section-inline"></div>
   </div>
 
-  <!-- STEP: INPUT -->
+  <!-- STEP INPUT -->
   <div id="step-input" class="panel">
     <div class="panel-label">Perfil Steam</div>
-    <p class="panel-desc">
-      Conecte sua conta Steam. A IA analisa sua biblioteca e te teletransporta direto para os jogos que você vai amar — sem perder tempo com títulos mediocres.
-    </p>
-    <div class="input-row">
-      <input id="steam-input" class="field" type="text" placeholder="SteamID64 (17 dígitos) ou URL do perfil público..."/>
-      <button class="btn btn-prime" onclick="fetchSteam()">Fast Travel →</button>
+    <p class="panel-desc">Conecte sua conta Steam. A IA analisa sua biblioteca e te teletransporta direto para os jogos que você vai amar — sem perder tempo com títulos mediocres.</p>
+    <div class="steam-wrap">
+      <div class="input-row">
+        <input id="steam-input" class="field" type="text" placeholder="SteamID64 (17 dígitos) ou URL do perfil..."/>
+        <button class="btn btn-prime" onclick="fetchSteam()">Fast Travel →</button>
+      </div>
+      <div id="steam-err" class="err" style="display:none"></div>
+      <div class="hint">Perfil precisa estar <span class="steam-hint-trigger" onclick="togglePopover()"><strong>público</strong></span>. Encontre seu ID em <a href="https://steamid.io" target="_blank">steamid.io</a></div>
+      <div id="steam-popover" class="popover hidden">
+        <div class="popover-title">Formatos aceitos</div>
+        <div class="pop-row">
+          <div class="pop-label">SteamID64 — recomendado</div>
+          <div class="pop-code">76561198000000000</div>
+        </div>
+        <div class="pop-row">
+          <div class="pop-label">URL completa do perfil</div>
+          <div class="pop-code">https://steamcommunity.com/profiles/76561198000000000</div>
+        </div>
+        <div class="pop-note">⚠ URLs do tipo <code>/id/seunome</code> não funcionam — use o ID numérico de 17 dígitos.<br>Encontre o seu em <a href="https://steamid.io" target="_blank">steamid.io</a>.</div>
+      </div>
     </div>
-    <div id="steam-err" class="err" style="display:none"></div>
-    <div class="hint">Perfil precisa estar <strong>público</strong>. Encontre seu ID em <a href="https://steamid.io" target="_blank">steamid.io</a></div>
     <div class="divider">— ou —</div>
     <button class="btn btn-ghost" onclick="showStep('manual')">Inserir jogos manualmente</button>
   </div>
 
-  <!-- STEP: LOADING -->
+  <!-- STEP LOADING -->
   <div id="step-loading" class="panel" style="display:none">
-    <div class="loader">
-      <div class="spin-ring"></div>
-      <div class="loader-txt" id="load-txt">Iniciando Fast Travel...</div>
-    </div>
+    <div class="loader"><div class="spin-ring"></div><div class="loader-txt" id="load-txt">Iniciando Fast Travel...</div></div>
   </div>
 
-  <!-- STEP: MANUAL -->
+  <!-- STEP MANUAL -->
   <div id="step-manual" class="panel" style="display:none">
     <div class="panel-label">Entrada Manual</div>
     <div id="manual-warn" class="warn" style="display:none"></div>
@@ -506,29 +329,25 @@
     <div id="manual-hint" style="margin-top:16px"></div>
   </div>
 
-  <!-- STEP: DESIRE -->
+  <!-- STEP DESIRE -->
   <div id="step-desire" class="panel" style="display:none">
     <div class="panel-label">Configurar Destino</div>
     <div id="player-tag" class="player-tag" style="display:none"></div>
     <div id="detected-games" style="display:none">
-      <p style="color:#122840;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;margin-bottom:10px">Biblioteca detectada</p>
+      <p style="color:#122840;font-size:.76rem;letter-spacing:.14em;text-transform:uppercase;margin-bottom:10px">Biblioteca detectada</p>
       <div id="chips-detected" class="chips" style="margin-bottom:18px"></div>
     </div>
-    <p style="color:var(--dim);font-size:clamp(.84rem,2.2vw,.96rem);line-height:1.7;margin-bottom:12px">(Opcional) Para onde você quer ir?</p>
+    <p style="color:var(--dim);font-size:clamp(.82rem,2.2vw,.94rem);line-height:1.7;margin-bottom:12px">(Opcional) Para onde você quer ir?</p>
     <textarea id="desire-input" class="field" placeholder='Ex: "quero jogar com amigos", "RPG pesado solo", "algo rápido e competitivo"...'></textarea>
     <button class="btn btn-prime btn-full" onclick="generate()">⚡ Iniciar Fast Travel</button>
   </div>
 
-  <!-- STEP: GENERATING -->
+  <!-- STEP GENERATING -->
   <div id="step-generating" class="panel" style="display:none">
-    <div class="gen">
-      <div class="gen-icon">◈</div>
-      <div class="gen-title">Abrindo Portal</div>
-      <div class="gen-sub">Calculando seu destino ideal...</div>
-    </div>
+    <div class="gen"><div class="gen-icon">◈</div><div class="gen-title">Abrindo Portal</div><div class="gen-sub">Calculando seu destino ideal...</div></div>
   </div>
 
-  <!-- STEP: RESULTS -->
+  <!-- STEP RESULTS -->
   <div id="step-results" style="display:none">
     <div class="res-header">
       <div class="res-title" id="res-title">Seus Destinos</div>
@@ -537,355 +356,246 @@
     <div class="cards" id="cards-grid"></div>
     <button class="btn btn-prime btn-restart" onclick="resetApp()">↩ Novo Fast Travel</button>
   </div>
-
-</div><!-- /app -->
-
-<!-- INSTALL BANNER -->
-<div id="install-banner" class="hidden">
-  <div class="install-txt">
-    <strong>Instalar FastTravel</strong><br>
-    Jogue sem barra do browser — como um app nativo.
-  </div>
-  <div class="install-btns">
-    <button class="btn btn-prime btn-install" onclick="installApp()">Instalar</button>
-    <button class="btn btn-ghost btn-dismiss" onclick="dismissInstall()">Agora não</button>
-  </div>
 </div>
 
 <script>
-const PROXY = "https://api.allorigins.win/get?url=";
-let API_KEY = "";
-let topGames = [], manualGames = [], playerName = "";
-let deferredInstall = null;
+const PROXY="https://api.allorigins.win/get?url=";
+let apiProvider="gemini";
+let apiKeys={gemini:"",claude:""};
+let topGames=[],manualGames=[],playerName="";
+let deferredInstall=null,popoverOpen=false;
 
-/* ── API KEY ── */
-function saveApiKey() {
-  const v = document.getElementById("api-key-input").value.trim();
-  if (!v.startsWith("sk-")) {
-    showErr("api-err", "Chave inválida — deve começar com sk-ant-api...");
-    return;
+// ── API INFO ──
+const API_INFO={
+  gemini:{
+    name:"Google Gemini",badgeClass:"badge-free",badgeText:"Gratuita",extraBadge:"",
+    desc:"Boa para recomendações gerais. Plano gratuito sem precisar de cartão.",
+    howTo:`Acesse <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a>, faça login com o Google e clique em <strong>Create API key</strong>.`,
+    placeholder:"AIzaSy..."
+  },
+  claude:{
+    name:"Claude (Anthropic)",badgeClass:"badge-paid",badgeText:"Paga",extraBadge:'<span class="badge-best">Melhor</span>',
+    desc:"Recomendações mais precisas e personalizadas. Requer créditos pagos — mas a diferença de qualidade é notável.",
+    howTo:`Acesse <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a>, crie conta, adicione créditos e gere uma chave em <strong>API Keys</strong>.`,
+    placeholder:"sk-ant-api03-..."
   }
-  API_KEY = v;
-  const box = document.getElementById("api-box");
-  box.style.transition = "opacity .4s, transform .4s";
-  box.style.opacity = "0"; box.style.transform = "translateY(-10px)";
-  setTimeout(() => box.classList.add("hidden"), 420);
+};
+
+function renderApiSection(id){
+  const el=document.getElementById(id); if(!el)return;
+  const info=API_INFO[apiProvider];
+  const gem=API_INFO.gemini,cla=API_INFO.claude;
+  el.innerHTML=`
+    <div class="api-toggle-label">Chave API</div>
+    <div class="api-toggle-row">
+      <div class="api-opt ${apiProvider==="gemini"?"active":""}" onclick="switchProvider('gemini','${id}')">
+        <div class="api-opt-name">${gem.name}</div>
+        <div class="api-opt-row"><span class="${gem.badgeClass}">${gem.badgeText}</span></div>
+        <div class="api-opt-sub">Sem custo</div>
+      </div>
+      <div class="api-opt ${apiProvider==="claude"?"active":""}" onclick="switchProvider('claude','${id}')">
+        <div class="api-opt-name">${cla.name}</div>
+        <div class="api-opt-row"><span class="${cla.badgeClass}">${cla.badgeText}</span>${cla.extraBadge}</div>
+        <div class="api-opt-sub">Resultados superiores</div>
+      </div>
+    </div>
+    <div class="api-info"><strong>${info.name}:</strong> ${info.desc}<br><br>🔑 Como obter: ${info.howTo}</div>
+    <div class="field-row">
+      <input id="key-inp-${id}" class="field" type="password" placeholder="${info.placeholder}" value="${apiKeys[apiProvider]}"/>
+      <button class="btn btn-prime btn-sm" onclick="saveKey('${id}')">Salvar</button>
+    </div>
+    <div id="key-st-${id}"></div>
+  `;
 }
 
-/* ── CURSOR ── */
-(function() {
-  const outer = document.getElementById("c-outer");
-  const inner = document.getElementById("c-inner");
-  if (window.matchMedia("(hover:none)").matches) return;
-  let ox = -200, oy = -200, tx = -200, ty = -200;
-  window.addEventListener("mousemove", e => { tx = e.clientX; ty = e.clientY; inner.style.cssText += `left:${tx}px;top:${ty}px`; });
-  (function lag() {
-    ox += (tx-ox)*.18; oy += (ty-oy)*.18;
-    outer.style.cssText += `left:${ox}px;top:${oy}px`;
-    requestAnimationFrame(lag);
-  })();
-})();
-
-/* ── PARTICLES ── */
-(function() {
-  const wrap = document.getElementById("ptcl-wrap");
-  for (let i = 0; i < 38; i++) {
-    const d = document.createElement("div");
-    const purple = Math.random() > .65;
-    const size = Math.random() * 2.6 + .6;
-    const drift = (Math.random()-.5)*62;
-    const op = Math.random()*.35+.07;
-    d.className = "ptcl";
-    d.style.cssText = `
-      left:${Math.random()*100}%;
-      width:${size}px; height:${size}px;
-      --drift:${drift}px;
-      background:rgba(${purple?"150,70,255":"0,200,255"},${op});
-      box-shadow:0 0 ${size*3}px rgba(${purple?"150,70,255":"0,200,255"},${op*.55});
-      animation-duration:${Math.random()*22+12}s;
-      animation-delay:${-(Math.random()*22)}s;
-    `;
-    wrap.appendChild(d);
-  }
-})();
-
-/* ── RINGS ── */
-(function() {
-  const root = document.getElementById("rings-root");
-  [0, 2.5, 5, 7.5].forEach(d => {
-    const r = document.createElement("div");
-    r.className = "ring-wave";
-    r.style.cssText = `animation-delay:${d}s`;
-    root.appendChild(r);
-  });
-})();
-
-/* ── TYPEWRITER ── */
-function typewriter(elId, text, speed, onDone) {
-  const el = document.getElementById(elId);
-  let i = 0;
-  const t = setInterval(() => {
-    i++;
-    el.innerHTML = text.slice(0,i) + (i < text.length ? '<span class="cursor-blink"></span>' : '');
-    if (i >= text.length) { clearInterval(t); if (onDone) setTimeout(onDone, 300); }
-  }, speed);
-}
-typewriter("sl1", "Pule o loading, vá direto para o jogo", 46, () =>
-  typewriter("sl2", "MENOS TEMPO PROCURANDO — MAIS TEMPO JOGANDO", 42));
-
-/* ── STEPS ── */
-const STEPS = ["input","loading","manual","desire","generating","results"];
-function showStep(name) {
-  STEPS.forEach(s => {
-    const el = document.getElementById("step-"+s);
-    if (el) el.style.display = (s === name) ? "" : "none";
-  });
-}
-function showErr(id, msg) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  el.textContent = msg; el.style.display = "block";
-}
-function hideErr(id) {
-  const el = document.getElementById(id); if (el) el.style.display = "none";
+function switchProvider(prov,fromId){
+  apiProvider=prov;
+  ["api-section-settings","api-section-inline"].forEach(renderApiSection);
 }
 
-/* ── STEAM ── */
-function extractId(v) {
-  const m = v.trim().match(/\/profiles\/(\d{17})/);
-  if (m) return m[1];
-  if (/^\d{17}$/.test(v.trim())) return v.trim();
-  return null;
-}
-function parseGamesXML(xml) {
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(xml, "text/xml");
-  const result = [];
-  doc.querySelectorAll("game").forEach(g => {
-    const name = g.querySelector("name")?.textContent;
-    const appId = g.querySelector("appID")?.textContent;
-    const hours = parseFloat((g.querySelector("hoursForever")?.textContent||"0").replace(",","."))||0;
-    if (name && appId) result.push({name, appId, hours});
-  });
-  return result.sort((a,b) => b.hours-a.hours);
-}
-
-async function fetchSteam() {
-  const raw = document.getElementById("steam-input").value;
-  const id = extractId(raw);
-  if (!id) { showErr("steam-err","Insira um SteamID64 válido (17 dígitos) ou URL do perfil."); return; }
-  hideErr("steam-err");
-  showStep("loading");
-  document.getElementById("load-txt").textContent = "Abrindo portal Steam...";
-  try {
-    const url = `https://steamcommunity.com/profiles/${id}/games/?tab=all&xml=1`;
-    const res = await fetch(PROXY+encodeURIComponent(url));
-    if (!res.ok) throw new Error();
-    const data = await res.json();
-    if (!data.contents) throw new Error();
-    const games = parseGamesXML(data.contents);
-    if (!games.length) throw new Error();
-    document.getElementById("load-txt").textContent = `Portal aberto — ${games.length} jogos encontrados!`;
-    topGames = games.slice(0,15);
-    try {
-      const pr = await fetch(PROXY+encodeURIComponent(`https://steamcommunity.com/profiles/${id}/?xml=1`));
-      const pd = await pr.json();
-      const nm = pd.contents?.match(/<steamID><!\[CDATA\[([^\]]+)\]\]><\/steamID>/);
-      if (nm) playerName = nm[1];
-    } catch {}
-    setTimeout(() => buildDesireStep(), 1100);
-  } catch {
-    document.getElementById("load-txt").textContent = "Portal bloqueado. Perfil precisa estar público.";
-    setTimeout(() => {
-      document.getElementById("manual-warn").textContent = "⚠ Não foi possível acessar o perfil. Verifique se está público.";
-      document.getElementById("manual-warn").style.display = "block";
-      showStep("manual");
-    }, 1800);
+function saveKey(fromId){
+  const val=(document.getElementById("key-inp-"+fromId)||{}).value?.trim();
+  if(!val)return;
+  apiKeys[apiProvider]=val;
+  ["api-section-settings","api-section-inline"].forEach(renderApiSection);
+  const st=document.getElementById("key-st-"+fromId);
+  if(st) st.innerHTML='<div class="saved-ok">✓ Chave salva</div>';
+  // hide inline box after save
+  if(fromId==="api-section-inline"){
+    setTimeout(()=>{
+      const box=document.getElementById("api-inline-box");
+      if(box){box.style.transition="opacity .4s";box.style.opacity="0";setTimeout(()=>{box.style.display="none";box.style.opacity="1"},420)}
+    },900);
   }
 }
 
-/* ── MANUAL ── */
-function addGame() {
-  const inp = document.getElementById("manual-input");
-  const t = inp.value.trim();
-  if (!t || manualGames.includes(t)) return;
-  manualGames.push(t);
-  inp.value = "";
-  renderChips();
+// ── SETTINGS ──
+function toggleSettings(){const ov=document.getElementById("settings-overlay");if(ov.classList.contains("open")){closeSettings()}else{renderApiSection("api-section-settings");ov.classList.add("open")}}
+function closeSettings(){document.getElementById("settings-overlay").classList.remove("open")}
+function closeSettingsOutside(e){if(e.target.id==="settings-overlay")closeSettings()}
+
+// ── POPOVER ──
+function togglePopover(){
+  const p=document.getElementById("steam-popover");
+  popoverOpen=!popoverOpen;
+  popoverOpen?p.classList.remove("hidden"):p.classList.add("hidden");
 }
-document.addEventListener("DOMContentLoaded", () => {
-  document.getElementById("manual-input").addEventListener("keydown", e => { if (e.key==="Enter") addGame(); });
-  document.getElementById("steam-input").addEventListener("keydown", e => { if (e.key==="Enter") fetchSteam(); });
-  document.getElementById("api-key-input").addEventListener("keydown", e => { if (e.key==="Enter") saveApiKey(); });
+document.addEventListener("click",e=>{
+  if(popoverOpen&&!e.target.closest(".steam-wrap")){
+    document.getElementById("steam-popover").classList.add("hidden");popoverOpen=false;
+  }
 });
-function renderChips() {
-  const wrap = document.getElementById("chips-wrap");
-  wrap.innerHTML = manualGames.map((g,i) =>
-    `<div class="chip" onclick="removeGame(${i})">${g} <span style="opacity:.4;font-size:.78rem">✕</span></div>`
-  ).join("");
-  const hint = document.getElementById("manual-hint");
-  const need = 3 - manualGames.length;
-  if (need > 0) {
-    hint.innerHTML = `<div class="hint">Adicione pelo menos ${need} jogo(s) a mais para continuar.</div>`;
-  } else {
-    hint.innerHTML = `<button class="btn btn-prime" onclick="buildDesireStep()">Continuar →</button>`;
+
+// ── CURSOR ──
+(function(){
+  if(window.matchMedia("(hover:none)").matches)return;
+  const o=document.getElementById("c-outer"),i=document.getElementById("c-inner");
+  let ox=-200,oy=-200,tx=-200,ty=-200;
+  window.addEventListener("mousemove",e=>{tx=e.clientX;ty=e.clientY;i.style.left=tx+"px";i.style.top=ty+"px"});
+  (function lag(){ox+=(tx-ox)*.18;oy+=(ty-oy)*.18;o.style.left=ox+"px";o.style.top=oy+"px";requestAnimationFrame(lag)})();
+})();
+
+// ── PARTICLES ──
+(function(){
+  const w=document.getElementById("ptcl-wrap");
+  for(let i=0;i<38;i++){
+    const d=document.createElement("div"),p=Math.random()>.65,sz=Math.random()*2.6+.6,dr=(Math.random()-.5)*62,op=Math.random()*.35+.07;
+    d.className="ptcl";
+    d.style.cssText=`left:${Math.random()*100}%;width:${sz}px;height:${sz}px;--drift:${dr}px;background:rgba(${p?"150,70,255":"0,200,255"},${op});box-shadow:0 0 ${sz*3}px rgba(${p?"150,70,255":"0,200,255"},${op*.55});animation-duration:${Math.random()*22+12}s;animation-delay:${-(Math.random()*22)}s`;
+    w.appendChild(d);
+  }
+})();
+
+// ── RINGS ──
+(function(){const r=document.getElementById("rings-root");[0,2.5,5,7.5].forEach(d=>{const el=document.createElement("div");el.className="ring-wave";el.style.animationDelay=d+"s";r.appendChild(el)})})();
+
+// ── TYPEWRITER ──
+function typewriter(id,txt,spd,cb){
+  const el=document.getElementById(id);let i=0;
+  const t=setInterval(()=>{i++;el.innerHTML=txt.slice(0,i)+(i<txt.length?'<span class="cursor-blink"></span>':'');if(i>=txt.length){clearInterval(t);if(cb)setTimeout(cb,300)}},spd);
+}
+typewriter("sl1","Pule o loading, vá direto para o jogo",46,()=>typewriter("sl2","MENOS TEMPO PROCURANDO — MAIS TEMPO JOGANDO",42));
+
+// ── STEPS ──
+const STEPS=["input","loading","manual","desire","generating","results"];
+function showStep(name){STEPS.forEach(s=>{const el=document.getElementById("step-"+s);if(el)el.style.display=s===name?"":"none"})}
+
+// ── STEAM ──
+function extractId(v){const m=v.trim().match(/\/profiles\/(\d{17})/);if(m)return m[1];if(/^\d{17}$/.test(v.trim()))return v.trim();return null}
+function parseGamesXML(xml){
+  const doc=new DOMParser().parseFromString(xml,"text/xml"),res=[];
+  doc.querySelectorAll("game").forEach(g=>{const name=g.querySelector("name")?.textContent,appId=g.querySelector("appID")?.textContent,hours=parseFloat((g.querySelector("hoursForever")?.textContent||"0").replace(",","."))||0;if(name&&appId)res.push({name,appId,hours})});
+  return res.sort((a,b)=>b.hours-a.hours);
+}
+async function fetchSteam(){
+  const raw=document.getElementById("steam-input").value,id=extractId(raw),errEl=document.getElementById("steam-err");
+  if(!id){errEl.innerHTML='Formato inválido — clique em <strong style="color:#006e8c">público</strong> para ver os formatos aceitos.';errEl.style.display="block";return}
+  errEl.style.display="none";showStep("loading");document.getElementById("load-txt").textContent="Abrindo portal Steam...";
+  try{
+    const res=await fetch(PROXY+encodeURIComponent(`https://steamcommunity.com/profiles/${id}/games/?tab=all&xml=1`));
+    if(!res.ok)throw 0;const data=await res.json();if(!data.contents)throw 0;
+    const games=parseGamesXML(data.contents);if(!games.length)throw 0;
+    document.getElementById("load-txt").textContent=`Portal aberto — ${games.length} jogos encontrados!`;
+    topGames=games.slice(0,15);
+    try{const pr=await fetch(PROXY+encodeURIComponent(`https://steamcommunity.com/profiles/${id}/?xml=1`));const pd=await pr.json();const nm=pd.contents?.match(/<steamID><!\[CDATA\[([^\]]+)\]\]><\/steamID>/);if(nm)playerName=nm[1]}catch{}
+    setTimeout(buildDesireStep,1100);
+  }catch{
+    document.getElementById("load-txt").textContent="Portal bloqueado — verifique se o perfil está público.";
+    setTimeout(()=>{document.getElementById("manual-warn").textContent="⚠ Não foi possível acessar o perfil. Verifique se está público.";document.getElementById("manual-warn").style.display="block";showStep("manual")},1800);
   }
 }
-function removeGame(i) { manualGames.splice(i,1); renderChips(); }
 
-/* ── DESIRE STEP ── */
-function buildDesireStep() {
-  if (playerName) {
-    const pt = document.getElementById("player-tag");
-    pt.textContent = `▸ Jogador: ${playerName}`; pt.style.display="block";
-  }
-  if (topGames.length) {
-    const wrap = document.getElementById("chips-detected");
-    wrap.innerHTML = topGames.slice(0,9).map(g =>
-      `<div class="chip">${g.name}${g.hours>0?` <span class="chip-h">${g.hours}h</span>`:""}</div>`
-    ).join("") + (topGames.length>9?`<div class="chip" style="color:#0c1828">+${topGames.length-9} jogos</div>`:"");
-    document.getElementById("detected-games").style.display="block";
-  }
+// ── MANUAL ──
+function addGame(){const inp=document.getElementById("manual-input"),t=inp.value.trim();if(!t||manualGames.includes(t))return;manualGames.push(t);inp.value="";renderChips()}
+function renderChips(){
+  document.getElementById("chips-wrap").innerHTML=manualGames.map((g,i)=>`<div class="chip" onclick="removeGame(${i})">${g} <span style="opacity:.4;font-size:.78rem">✕</span></div>`).join("");
+  const need=3-manualGames.length;
+  document.getElementById("manual-hint").innerHTML=need>0?`<div class="hint">Adicione pelo menos ${need} jogo(s) a mais.</div>`:`<button class="btn btn-prime" onclick="buildDesireStep()">Continuar →</button>`;
+}
+function removeGame(i){manualGames.splice(i,1);renderChips()}
+
+// ── DESIRE ──
+function buildDesireStep(){
+  if(playerName){const pt=document.getElementById("player-tag");pt.textContent=`▸ Jogador: ${playerName}`;pt.style.display="block"}
+  if(topGames.length){document.getElementById("chips-detected").innerHTML=topGames.slice(0,9).map(g=>`<div class="chip">${g.name}${g.hours>0?` <span class="chip-h">${g.hours}h</span>`:""}</div>`).join("")+(topGames.length>9?`<div class="chip" style="color:#0c1828">+${topGames.length-9} jogos</div>`:"");document.getElementById("detected-games").style.display="block"}
   showStep("desire");
 }
 
-/* ── GENERATE ── */
-async function generate() {
-  if (!API_KEY) {
-    document.getElementById("api-box").classList.remove("hidden");
-    document.getElementById("api-box").style.opacity="1";
-    document.getElementById("api-box").style.transform="none";
-    document.getElementById("api-key-input").focus();
+// ── GENERATE ──
+async function generate(){
+  const key=apiKeys[apiProvider];
+  if(!key){
+    const box=document.getElementById("api-inline-box");
+    box.style.display="";box.style.opacity="1";
+    renderApiSection("api-section-inline");
+    box.scrollIntoView({behavior:"smooth",block:"center"});
     return;
   }
   showStep("generating");
-  const list = topGames.length
-    ? topGames.slice(0,10).map(g=>`${g.name}${g.hours>0?` (${g.hours}h)`:""}`).join(", ")
-    : manualGames.join(", ");
-  const desire = document.getElementById("desire-input").value.trim();
-
-  const prompt = `You are the AI engine for "FastTravel", a premium game recommender.
-
-QUALITY RULE: Only recommend games with these Steam review ratings (highest to lowest priority):
-- Overwhelmingly Positive
-- Very Positive
-- Mostly Positive
-- Positive
-Never recommend games with Mixed, Mostly Negative, or Negative reviews.
-
-User's library: ${list||"not provided"}
-${desire?`User wants: "${desire}"`:""}
-
-Return ONLY a raw JSON array (zero extra text, zero markdown) of exactly 6 objects:
-[{"name":"Exact Title","steamAppId":"appid_string_or_null","genre":"2-3 word genre","tagline":"under 8 words","whyYoullLoveIt":"2 specific sentences referencing their actual games by name","tags":["tag1","tag2","tag3"],"reviewScore":"Overwhelmingly Positive"}]
-
-reviewScore must be exactly one of: "Overwhelmingly Positive", "Very Positive", "Mostly Positive", "Positive".
-Reference their actual games in whyYoullLoveIt — be personal and specific.`;
-
-  try {
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "Content-Type":"application/json", "x-api-key": API_KEY, "anthropic-version":"2023-06-01" },
-      body: JSON.stringify({
-        model: "claude-sonnet-4-20250514",
-        max_tokens: 1400,
-        messages: [{ role:"user", content: prompt }]
-      })
-    });
-    const data = await res.json();
-    if (data.error) throw new Error(data.error.message);
-    const raw = data.content.map(b=>b.text||"").join("");
-    const recs = JSON.parse(raw.replace(/```json|```/g,"").trim());
-    buildResults(recs);
-  } catch(e) {
-    console.error(e);
-    buildResults([]);
-  }
+  const list=topGames.length?topGames.slice(0,10).map(g=>`${g.name}${g.hours>0?` (${g.hours}h)`:""}`).join(", "):manualGames.join(", ");
+  const desire=document.getElementById("desire-input").value.trim();
+  const prompt=`You are the AI engine for "FastTravel", a premium game recommender.\n\nQUALITY RULE: Recommend ONLY games rated: Overwhelmingly Positive, Very Positive, Mostly Positive, or Positive on Steam. Never Mixed/Negative.\n\nUser's library: ${list||"not provided"}\n${desire?`User wants: "${desire}"`:""}\n\nReturn ONLY a raw JSON array (no markdown) of exactly 6 objects:\n[{"name":"Title","steamAppId":"id_or_null","genre":"2-3 word genre","tagline":"under 8 words","whyYoullLoveIt":"2 sentences naming their actual games","tags":["tag1","tag2","tag3"],"reviewScore":"Very Positive"}]\n\nreviewScore must be one of: "Overwhelmingly Positive","Very Positive","Mostly Positive","Positive". Be personal — reference their actual games.`;
+  try{
+    let raw="";
+    if(apiProvider==="claude"){
+      const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1400,messages:[{role:"user",content:prompt}]})});
+      const d=await res.json();if(d.error)throw new Error(d.error.message);raw=d.content.map(b=>b.text||"").join("");
+    }else{
+      const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.7}})});
+      const d=await res.json();if(d.error)throw new Error(d.error.message);raw=d.candidates?.[0]?.content?.parts?.[0]?.text||"[]";
+    }
+    buildResults(JSON.parse(raw.replace(/```json|```/g,"").trim()));
+  }catch(e){console.error(e);showStep("desire");alert("Erro ao gerar. Verifique a chave API nas configurações (⚙).")}
 }
 
-/* ── RESULTS ── */
-const reviewMap = {
-  "overwhelmingly positive": { cls:"r-ow", label:"★ Overwhelmingly Positive" },
-  "very positive":           { cls:"r-vp", label:"★ Very Positive" },
-  "mostly positive":         { cls:"r-mp", label:"★ Mostly Positive" },
-  "positive":                { cls:"r-p",  label:"★ Positive" },
-};
-function getReview(score="") {
-  const k = score.toLowerCase().trim();
-  return reviewMap[k] || { cls:"r-p", label:"★ Positive" };
-}
-function buildResults(recs) {
-  const title = playerName ? `Destinos para ${playerName}` : "Seus Destinos";
-  document.getElementById("res-title").textContent = title;
-  document.getElementById("res-sub").textContent = recs.length
-    ? `${recs.length} jogos selecionados por IA com base no seu perfil`
-    : "Algo deu errado. Tente novamente.";
-  const grid = document.getElementById("cards-grid");
-  grid.innerHTML = recs.map((g,i) => {
-    const rv = getReview(g.reviewScore);
-    const img = g.steamAppId
-      ? `<img class="card-img" src="https://cdn.cloudflare.steamstatic.com/steam/apps/${g.steamAppId}/header.jpg" alt="${g.name}" onerror="this.parentNode.innerHTML='<div class=\\'card-ph\\'>🎮</div>'+this.parentNode.innerHTML.replace(this.outerHTML,'')">`
-      : `<div class="card-ph">🎮</div>`;
-    return `<div class="card">
-      ${img}
-      <div class="card-body">
-        <div class="card-genre">${g.genre||""}</div>
-        <div class="card-name">${g.name}</div>
-        ${g.tagline?`<div class="card-tl">${g.tagline}</div>`:""}
-        <div class="card-why">${g.whyYoullLoveIt||""}</div>
-        <div class="card-footer">
-          <div class="card-tags">${(g.tags||[]).map(t=>`<span class="tag">${t}</span>`).join("")}</div>
-          <span class="review ${rv.cls}">${rv.label}</span>
-        </div>
-      </div>
-    </div>`;
+// ── RESULTS ──
+const RM={"overwhelmingly positive":{cls:"r-ow",label:"★ Overwhelm. Positive"},"very positive":{cls:"r-vp",label:"★ Very Positive"},"mostly positive":{cls:"r-mp",label:"★ Mostly Positive"},"positive":{cls:"r-p",label:"★ Positive"}};
+function getReview(s=""){return RM[s.toLowerCase().trim()]||{cls:"r-p",label:"★ Positive"}}
+function buildResults(recs){
+  document.getElementById("res-title").textContent=playerName?`Destinos para ${playerName}`:"Seus Destinos";
+  document.getElementById("res-sub").textContent=recs.length?`${recs.length} jogos selecionados por IA com base no seu perfil`:"Algo deu errado. Tente novamente.";
+  document.getElementById("cards-grid").innerHTML=recs.map(g=>{
+    const rv=getReview(g.reviewScore);
+    const img=g.steamAppId?`<img class="card-img" src="https://cdn.cloudflare.steamstatic.com/steam/apps/${g.steamAppId}/header.jpg" alt="${g.name}" onerror="this.outerHTML='<div class=\\'card-ph\\'>🎮</div>'">`:`<div class="card-ph">🎮</div>`;
+    return `<div class="card">${img}<div class="card-body"><div class="card-genre">${g.genre||""}</div><div class="card-name">${g.name}</div>${g.tagline?`<div class="card-tl">${g.tagline}</div>`:""}<div class="card-why">${g.whyYoullLoveIt||""}</div><div class="card-footer"><div class="card-tags">${(g.tags||[]).map(t=>`<span class="tag">${t}</span>`).join("")}</div><span class="review ${rv.cls}">${rv.label}</span></div></div></div>`;
   }).join("");
   showStep("results");
 }
 
-/* ── RESET ── */
-function resetApp() {
-  topGames=[]; manualGames=[]; playerName="";
-  document.getElementById("steam-input").value="";
-  document.getElementById("desire-input").value="";
-  document.getElementById("chips-wrap").innerHTML="";
-  document.getElementById("manual-hint").innerHTML="";
-  document.getElementById("manual-warn").style.display="none";
-  document.getElementById("detected-games").style.display="none";
-  document.getElementById("player-tag").style.display="none";
-  document.getElementById("cards-grid").innerHTML="";
+// ── RESET ──
+function resetApp(){
+  topGames=[];manualGames=[];playerName="";
+  ["steam-input","desire-input","manual-input"].forEach(id=>{const el=document.getElementById(id);if(el)el.value=""});
+  ["chips-wrap","manual-hint","cards-grid"].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=""});
+  ["manual-warn","steam-err"].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display="none"});
+  ["detected-games","player-tag"].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display="none"});
   showStep("input");
 }
 
-/* ── PWA INSTALL ── */
-window.addEventListener("beforeinstallprompt", e => {
-  e.preventDefault();
-  deferredInstall = e;
-  document.getElementById("install-banner").classList.remove("hidden");
+// ── INSTALL ──
+window.addEventListener("beforeinstallprompt",e=>{
+  e.preventDefault();deferredInstall=e;
+  const bar=document.getElementById("install-bar");bar.classList.remove("hidden");
+  setTimeout(()=>{
+    const h=bar.offsetHeight;
+    document.getElementById("app").style.paddingTop=`calc(clamp(24px,5vh,52px) + var(--safe-top) + ${h}px)`;
+    document.getElementById("btn-settings").style.top=`calc(clamp(12px,3vw,20px) + ${h}px)`;
+  },100);
 });
-function installApp() {
-  if (!deferredInstall) return;
-  deferredInstall.prompt();
-  deferredInstall.userChoice.then(() => { deferredInstall=null; dismissInstall(); });
-}
-function dismissInstall() {
-  document.getElementById("install-banner").classList.add("hidden");
-}
-window.addEventListener("appinstalled", dismissInstall);
+function installApp(){if(!deferredInstall)return;deferredInstall.prompt();deferredInstall.userChoice.then(()=>{deferredInstall=null;dismissInstall()})}
+function dismissInstall(){document.getElementById("install-bar").classList.add("hidden");document.getElementById("app").style.paddingTop="";document.getElementById("btn-settings").style.top=""}
+window.addEventListener("appinstalled",dismissInstall);
 
-/* ── SERVICE WORKER ── */
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js").catch(console.warn);
-}
+// ── KEYBOARD ──
+document.addEventListener("DOMContentLoaded",()=>{
+  document.getElementById("steam-input").addEventListener("keydown",e=>{if(e.key==="Enter")fetchSteam()});
+  document.getElementById("manual-input").addEventListener("keydown",e=>{if(e.key==="Enter")addGame()});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeSettings();document.getElementById("steam-popover").classList.add("hidden");popoverOpen=false}});
+});
 
-/* ── WAKE LOCK ── */
-(async function() {
-  if ("wakeLock" in navigator) {
-    try {
-      await navigator.wakeLock.request("screen");
-    } catch {}
-  }
-})();
+// ── SW + WAKE LOCK ──
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(console.warn);
+(async()=>{try{if("wakeLock" in navigator)await navigator.wakeLock.request("screen")}catch{}})();
 </script>
 </body>
 </html>
