@@ -1,34 +1,39 @@
-const CACHE = "fasttravel-v1.0.0";
+const CACHE = "fasttravel-v1.2.0";
 
 const PRECACHE = [
-  "/",
-  "/index.html",
-  "/manifest.json",
-  "/icons/icon-192.png",
-  "/icons/icon-512.png",
-  "https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600&family=Share+Tech+Mono&display=swap"
+  "/fasttravel/",
+  "/fasttravel/index.html",
+  "/fasttravel/manifest.json",
+  "/fasttravel/icons/icon-192.png",
+  "/fasttravel/icons/icon-512.png"
 ];
 
 self.addEventListener("install", e => {
   e.waitUntil(
-    caches.open(CACHE).then(c => c.addAll(PRECACHE)).then(() => self.skipWaiting())
+    caches.open(CACHE)
+      .then(c => c.addAll(PRECACHE))
+      .then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener("activate", e => {
   e.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
 self.addEventListener("fetch", e => {
-  // Don't intercept Anthropic API or Steam calls
   const url = e.request.url;
-  if (url.includes("anthropic.com") || url.includes("steamcommunity.com") || url.includes("allorigins")) {
-    return;
-  }
+  if (
+    url.includes("anthropic.com") ||
+    url.includes("googleapis.com") ||
+    url.includes("steamcommunity.com") ||
+    url.includes("allorigins.win") ||
+    url.includes("nightride.fm") ||
+    url.includes("fonts.googleapis.com")
+  ) return;
 
   e.respondWith(
     caches.match(e.request).then(cached => {
@@ -38,12 +43,11 @@ self.addEventListener("fetch", e => {
         const clone = res.clone();
         caches.open(CACHE).then(c => c.put(e.request, clone));
         return res;
-      }).catch(() => caches.match("/index.html"));
+      }).catch(() => caches.match("/fasttravel/index.html"));
     })
   );
 });
 
-// Force update notification to clients
 self.addEventListener("message", e => {
   if (e.data?.type === "SKIP_WAITING") self.skipWaiting();
 });

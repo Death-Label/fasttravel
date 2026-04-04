@@ -1,9 +1,9 @@
 {
   "name": "FastTravel",
   "short_name": "FastTravel",
-  "description": "Pule o loading, vá direto para o jogo. Recomendações de games por IA.",
-  "start_url": "/",
-  "scope": "/",
+  "description": "Pule o loading, vá direto para o jogo.",
+  "start_url": "/fasttravel/",
+  "scope": "/fasttravel/",
   "display": "fullscreen",
   "orientation": "any",
   "background_color": "#030710",
@@ -27,8 +27,7 @@
     {
       "name": "Novo Fast Travel",
       "short_name": "Buscar",
-      "description": "Iniciar nova recomendação",
-      "url": "/",
+      "url": "/fasttravel/",
       "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
     }
   ]
